@@ -199,6 +199,26 @@ body {
   animation-delay: 0.3s;
 }
 
+/* ---------- 生成过渡态：笔迹描边 ---------- */
+@keyframes pen-draw {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.pen-line {
+  stroke-dasharray: 100;
+  animation: pen-draw 2.6s linear infinite;
+}
+
 /* 细腻纸纹：极淡噪点，增强纸感 */
 .paper-noise {
   position: relative;

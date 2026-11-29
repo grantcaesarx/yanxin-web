@@ -3,8 +3,9 @@ import { detectCrisis } from './safety';
 
 /**
  * MVP：基于用户回答做轻量关键词匹配，模板化拼接出洞察卡内容。
- * 结构刻意保留 "inputs -> insight" 的数据流，后续替换成真实 LLM 调用即可，
- * 页面与组件无需改动。
+ * 6 类信息（能力/资源/经历/兴趣/时间/目标）都会真正传入洞察卡，
+ * 关键表述引用用户点选或自由输入的原话。
+ * 结构刻意保留 "inputs -> insight" 的数据流，后续替换成真实 LLM 调用即可。
  */
 
 function getAnswer(answers: Answer[], category: CategoryId): Answer | undefined {
@@ -13,6 +14,12 @@ function getAnswer(answers: Answer[], category: CategoryId): Answer | undefined 
 
 function hasAny(text: string, words: string[]): boolean {
   return words.some((w) => text.includes(w));
+}
+
+/** 截断原文生成"引用片段" */
+function brief(text: string | undefined, max = 24): string {
+  if (!text) return '';
+  return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
 /** 能力类 → 方向匹配 -------------------------------------------------- */
@@ -35,7 +42,7 @@ function buildContentDirection(answers: Answer[]): Direction | null {
     '收纳',
   ]);
   if (!isContent) return null;
-  const quote = cap.raw.length > 30 ? `${cap.raw.slice(0, 30)}…` : cap.raw;
+  const quote = brief(cap.raw, 30);
   return {
     title: '把「你会的那件事」做成每周更新的内容资产',
     quote: `你提到「${quote}」——这正是别人愿意关注、甚至付费的起点。`,
@@ -62,7 +69,7 @@ function buildServiceDirection(answers: Answer[]): Direction | null {
     '上线',
   ]);
   if (!canServe) return null;
-  const quoteCap = cap.raw.length > 24 ? `${cap.raw.slice(0, 24)}…` : cap.raw;
+  const quoteCap = brief(cap.raw, 26);
   return {
     title: '把「你的能力 + 做成过的事」打包成 1 对 1 轻服务',
     quote: `你说「${quoteCap}」，而且你确实把这件事做成过——这就是最有说服力的案例。`,
@@ -80,7 +87,7 @@ function buildTeachingDirection(answers: Answer[]): Direction | null {
   const canTeach =
     goal !== undefined || hasAny(cap.raw, ['讲', '教', '带', '整理', '清楚', '复杂']);
   if (!canTeach) return null;
-  const quote = cap.raw.length > 24 ? `${cap.raw.slice(0, 24)}…` : cap.raw;
+  const quote = brief(cap.raw, 26);
   return {
     title: '把「你走过的弯路」做成一套小班/付费练手课',
     quote: `你对「${quote}」这件事有真实的体感，而"从 0 到 1 自己趟过来的人"恰恰是新手最愿意付费的人。`,
@@ -105,7 +112,7 @@ function buildMakingDirection(answers: Answer[]): Direction | null {
     '收藏',
   ]);
   if (!isMaking) return null;
-  const quote = interest.raw.length > 24 ? `${interest.raw.slice(0, 24)}…` : interest.raw;
+  const quote = brief(interest.raw, 26);
   return {
     title: '把你的「小收藏/小手艺」变成有人愿意带回家的小作品',
     quote: `你说自己在「${quote}」上能不知不觉投入很久——这种沉浸感就是产品的雏形。`,
@@ -121,10 +128,11 @@ function buildHookupDirection(answers: Answer[]): Direction | null {
   const interest = getAnswer(answers, 'interest');
   if (!resource) return null;
   const hasNetwork = hasAny(resource.raw, ['人脉', '圈子', '朋友', '社群', '创业者']);
-  const isPeople = interest ? hasAny(interest.raw, ['人', '听', '整理', '连接', '撮合']) : false;
+  const isPeople = interest
+    ? hasAny(interest.raw, ['人', '听', '整理', '连接', '撮合'])
+    : false;
   if (!hasNetwork && !isPeople) return null;
-  const quote =
-    resource.raw.length > 24 ? `${resource.raw.slice(0, 24)}…` : resource.raw;
+  const quote = brief(resource.raw, 26);
   return {
     title: '把你连接到的资源，做成「需求撮合」的信息服务',
     quote: `你说「${quote}」——你手里握着别人够不着的连接点。`,
@@ -152,10 +160,10 @@ function buildPivotDirection(answers: Answer[]): Direction | null {
     ? hasAny(time.raw, ['更多', '自由', '2~3', '大半天'])
     : false;
   if (!wantsIncome && !hasBudget) return null;
-  const timeText = time ? (time.raw.length > 24 ? `${time.raw.slice(0, 24)}…` : time.raw) : '尽量挤出时间';
+  const timeText = time ? brief(time.raw, 26) : '尽量挤出时间';
   return {
     title: '先跑一单「看得见进账」的小单子，建立正反馈',
-    quote: `你希望「${goal.raw}」，而你说时间上「${timeText}」——那第一步就该是一笔能快速闭环的小生意。`,
+    quote: `你希望「${brief(goal.raw, 20)}」，而你说时间上「${timeText}」——那第一步就该是一笔能快速闭环的小生意。`,
     logic:
       '对想先看到钱的你来说，方向正确不如"这个礼拜就有回音"重要。从小单起步，边做边校准，比憋大招更靠谱。',
     verification:
@@ -180,7 +188,6 @@ export function generateDirections(answers: Answer[]): Direction[] {
     if (d) picked.push(d);
     if (picked.length >= 3) break;
   }
-  // 兜底：匹配不足时用安全通用模板补齐 3 条
   while (picked.length < 3) {
     picked.push(fallbackDirection(picked.length, answers));
   }
@@ -191,8 +198,7 @@ function fallbackDirection(index: number, answers: Answer[]): Direction {
   const cap = getAnswer(answers, 'capability');
   const exp = getAnswer(answers, 'experience');
   const anchor = cap ?? exp;
-  const baseQuote =
-    anchor && anchor.raw.length > 24 ? `${anchor.raw.slice(0, 24)}…` : (anchor?.raw ?? '你擅长的事');
+  const baseQuote = anchor ? brief(anchor.raw, 26) : '你擅长的事';
   const fallbacks: Direction[] = [
     {
       title: '把「你擅长的小事」做成一个可被搜索到的招牌',
@@ -204,14 +210,14 @@ function fallbackDirection(index: number, answers: Answer[]): Direction {
     },
     {
       title: '从「你最熟的人群」里，找到第一个付费对象',
-      quote: `结合你的情况，最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
+      quote: `结合你刚才说的「${baseQuote}」，最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
       logic:
         '第一单往往来自熟人转介绍。与其海量曝光，不如精准服务好一个信任圈层，让口碑自己滚动。',
       verification: '本周列出 10 个"最可能需要你帮助"的人，1 对 1 聊一次，问出他们真正的痛点。',
     },
     {
       title: '用「一周小实验」代替长期规划，先跑通最小闭环',
-      quote: `方向没那么玄乎，先让「有人买」这件事发生一次，你就知道答案了。`,
+      quote: `方向没那么玄乎，像你说的「${baseQuote}」——先让「有人买」这件事发生一次，你就知道答案了。`,
       logic:
         'MVP 阶段不需要完美方案，一个最小动作就能同时验证需求、报价和你的执行意愿。',
       verification:
@@ -225,43 +231,53 @@ function fallbackDirection(index: number, answers: Answer[]): Direction {
 
 export function generateInsight(answers: Answer[]): Insight {
   const cap = getAnswer(answers, 'capability');
+  const resource = getAnswer(answers, 'resource');
   const exp = getAnswer(answers, 'experience');
   const interest = getAnswer(answers, 'interest');
-  const goal = getAnswer(answers, 'goal');
   const time = getAnswer(answers, 'time');
+  const goal = getAnswer(answers, 'goal');
 
-  const capText = cap ? (cap.raw.length > 24 ? `${cap.raw.slice(0, 24)}…` : cap.raw) : '一些被隐藏的技能';
-  const expText = exp ? (exp.raw.length > 24 ? `${exp.raw.slice(0, 24)}…` : exp.raw) : '做成了不少事情';
-  const interestText = interest
-    ? (interest.raw.length > 24 ? `${interest.raw.slice(0, 24)}…` : interest.raw)
-    : '有自己沉浸的小世界';
+  const capText = brief(cap?.raw, 30) || '一些你自己习以为常的技能';
+  const expText = brief(exp?.raw, 30) || '做成了、也被看见过的事';
+  const interestText = brief(interest?.raw, 30) || '有自己沉浸的小世界';
+  const timeText = time?.raw || '可以安排的时间';
+  const resourceText = brief(resource?.raw, 26) || '手头还没有特别的资源';
+  const goalText = brief(goal?.raw, 20) || '找到方向';
+
+  const directions = generateDirections(answers);
 
   const aboutYou: string[] = [
-    `你不是没有能力，而是能力太"顺手"，顺手到你自己都不当回事。比如「${capText}」——这在很多人眼里，恰恰是稀缺的。`,
-    `从经历的脉络看，你更擅长「${expText}」这件事里的那种踏实感：能做成、能被看见、能帮到人。`,
-    `你还保留了「${interestText}」这样让自己沉浸的兴趣。别小看它，方向往往就藏在"不需要坚持也愿意做"的事情里。`,
+    cap
+      ? `你不是没有能力，而是能力太「顺手」，顺手到你自己都不当回事。比如「${capText}」——这在很多人眼里，恰恰是稀缺的。`
+      : '你不是没有能力，只是还没人帮你把「你会的东西」翻译成别人愿意付费的语言。',
+    exp
+      ? `从经历的脉络看，你做了「${expText}」这样的事，而且是有结果、被看见的——这正是可以借力的杠杆。`
+      : '从经历的脉络看，你一直在认真做事，只是还没有人帮你把「做过的事」变成「可以讲的案例」。',
+    interest
+      ? `你还保留了「${interestText}」这样的兴趣。别小看它，方向往往就藏在「不坚持也愿意做」的事情里。`
+      : '你还保留着自己的兴趣小火苗。别小看它，方向往往藏在「不需要坚持也愿意做」的事里。',
+    `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`,
   ];
 
   const theme = goal
-    ? `想要${goal.raw.length > 14 ? `${goal.raw.slice(0, 14)}…` : goal.raw}的你，其实离第一步很近`
+    ? `想要「${goalText}」的你，其实离第一步很近`
     : '你其实离第一步很近';
-
-  const timeText = time ? time.raw : '可以安排的时间';
 
   return {
     theme,
     aboutYou,
-    directions: generateDirections(answers),
+    directions,
     firstStep: {
-      action:
-        '挑上面 3 个方向中你最有感觉的那个，把它对应"验证动作"里的第一件事写进日程：今天下午花 30 分钟，只做它的最小一步。',
-      time: `以「${timeText}」为前提，这周的节奏定为：周一到周四各 30 分钟执行，周末 1 小时复盘数据与反馈。`,
-      note: '第一步的目的不是"做到完美"，而是"让这周有人因此认识你 / 愿意回应你"。',
+      action: directions[0]
+        ? `从三个方向里挑一个你最有感觉的「${brief(directions[0].title, 18)}」，把它配套的验证动作定为本周目标：${directions[0].verification}`
+        : '挑一个最有感觉的方向，从它的「低成本验证」动作开始。',
+      time: `按你说的「${timeText}」来排：周一到周四每天 30 分钟推进，周末 1 小时复盘数据与真实反馈。`,
+      note: `你希望「${goalText}」，所以这周唯一的标准是：让「有人愿意回应 / 付费」发生一次。真的发生了，再谈坚持。`,
     },
     whyThese: [
-      '三个方向都从你"已有的东西"出发，不依赖你重新学习一门新技能。',
-      '每一条都自带一个"低成本验证动作"：投入小、周期短、这周就能看到真实反馈。',
-      '它们互为台阶：内容带来曝光，服务带来现金流，教与撮合放大你的时间价值，可以先跑通任意一条再复利。',
+      `三个方向都从你「说起话来眼睛会亮」的那部分出发：你提到「${interestText}」——不用你现学一门新技能。`,
+      `它们都自带一个能直接做的「低成本验证」动作：不囤货、不押注，这周就能拿到真实反馈。`,
+      `你提到资源上「${resourceText}」——所以三个方向都以「你手里已有的东西」为起点，几乎不需要额外启动资金。`,
     ],
     createdAt: Date.now(),
   };

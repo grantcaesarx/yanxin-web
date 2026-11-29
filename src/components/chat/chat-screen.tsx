@@ -15,6 +15,7 @@ import {
 import { detectCrisis } from '@/lib/safety';
 import { saveAnswers, saveInsight, clearSession } from '@/lib/storage';
 import { createInsightFromAnswers } from '@/lib/insight';
+import { GenerateOverlay } from '@/components/chat/generate-overlay';
 
 /** 对话页主状态机：welcome → 逐题追问 → 达标产出 / 危机转介 */
 export function ChatScreen() {
@@ -128,9 +129,13 @@ export function ChatScreen() {
             id: uid(),
             role: 'ai',
             kind: 'closing',
-            text: '六个问题都聊完啦，谢谢你这么坦诚。上面那张卡就是你的入口——点「生成我的洞察卡」，我把这周的第一步给你放进去。',
+            text: '六个问题都聊完啦，谢谢你这么坦诚。我现在就把你刚才说的，变成这张只属于你的卡——稍等我一下。',
           },
         ]);
+        // 全部答完：让收尾话术停留片刻，再自动进入「生成中」过渡态
+        window.setTimeout(() => {
+          handleGenerate();
+        }, 1500);
       }
 
       setTyping(false);
@@ -156,7 +161,7 @@ export function ChatScreen() {
       const insight = createInsightFromAnswers(answeredRef.current);
       saveInsight(insight);
       router.push('/insight');
-    }, 1500);
+    }, 2400);
   };
 
   /** 重新开始 */
@@ -250,6 +255,8 @@ export function ChatScreen() {
           />
         </main>
       </div>
+
+      {generating ? <GenerateOverlay /> : null}
     </Shell>
   );
 }
