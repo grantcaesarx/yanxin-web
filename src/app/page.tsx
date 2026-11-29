@@ -43,11 +43,9 @@ export default function LandingPage() {
           </div>
 
           <h1 className="text-[2.05rem] leading-[1.2] font-bold tracking-tight text-ink">
-            这扇门后，
-            <br />
-            是已经开始
+            把你会的东西，变成
             <span className="relative text-brand">
-              行动的你
+              这周就能做的第一步
               <svg
                 aria-hidden
                 viewBox="0 0 120 10"
