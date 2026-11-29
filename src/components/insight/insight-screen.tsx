@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   CalendarDays,
+  ChevronRight,
   Heart,
   Lightbulb,
   ListChecks,
@@ -15,8 +16,9 @@ import {
 } from 'lucide-react';
 import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
+import { DeepSheet } from '@/components/insight/deep-sheet';
 import { loadInsight, clearSession } from '@/lib/storage';
-import type { Insight } from '@/lib/types';
+import type { Direction, Insight } from '@/lib/types';
 
 function formatDate(ts: number) {
   const d = new Date(ts);
@@ -28,7 +30,7 @@ export function InsightScreen() {
   const router = useRouter();
   const [insight, setInsight] = useState<Insight | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [detailed, setDetailed] = useState(false);
+  const [activeDir, setActiveDir] = useState<Direction | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -158,6 +160,14 @@ export function InsightScreen() {
                     <p className="mt-2 rounded-xl bg-moss/10 px-3 py-2.5 text-[0.8rem] leading-5 text-moss">
                       低成本验证：{dir.verification}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveDir(dir)}
+                      className="mt-3 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-brand transition active:scale-[0.98]"
+                    >
+                      继续深入这个方向
+                      <ChevronRight className="size-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -201,24 +211,28 @@ export function InsightScreen() {
             {/* ⑤ 继续深入钩子 */}
             <section className="pt-6">
               <SectionTag index="05" label="还想走得更远" icon={Sparkles} />
-              <button
-                type="button"
-                onClick={() => setDetailed(true)}
-                className="mt-4 w-full rounded-2xl border border-dashed border-brand/50 bg-cream px-4 py-4 text-center transition hover:bg-brand/5 active:scale-[0.99]"
-              >
-                <p className="text-[0.92rem] font-semibold text-brand">
-                  我想深入了解某个方向
-                </p>
-                {detailed ? (
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    深挖功能正在路上——这周先把「第一步」做完，下周的你会感谢现在动手的自己。
-                  </p>
-                ) : (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    点击解锁定价小贴士 &amp; 下一步节奏
-                  </p>
-                )}
-              </button>
+              <p className="mt-3 text-[0.82rem] leading-6 text-muted-foreground">
+                每个方向下面都藏着 10+ 条贴着你的行动灵感。
+                挑一个最心动的，点开看看怎么走得更远：
+              </p>
+              <div className="mt-3 flex flex-col gap-2">
+                {insight.directions.map((dir, i) => (
+                  <button
+                    key={dir.title}
+                    type="button"
+                    onClick={() => setActiveDir(dir)}
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-gold/25 bg-cream px-4 py-3 text-left transition hover:border-brand/50 hover:bg-brand/5 active:scale-[0.99]"
+                  >
+                    <span className="min-w-0 text-[0.85rem] font-medium text-ink">
+                      <span className="mr-2 font-serif text-brand tabular-nums">
+                        {i + 1}
+                      </span>
+                      <span className="truncate">{dir.title}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-brand/70" />
+                  </button>
+                ))}
+              </div>
             </section>
           </div>
         </article>
@@ -246,6 +260,14 @@ export function InsightScreen() {
           洞察卡由言心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
         </p>
       </div>
+
+      {activeDir ? (
+        <DeepSheet
+          direction={activeDir}
+          index={insight.directions.findIndex((d) => d.title === activeDir.title)}
+          onClose={() => setActiveDir(null)}
+        />
+      ) : null}
     </Shell>
   );
 }

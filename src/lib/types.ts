@@ -6,7 +6,8 @@ export type CategoryId =
   | 'experience' // 经历
   | 'interest' // 兴趣
   | 'time' // 时间投入
-  | 'goal'; // 目标
+  | 'goal' // 目标
+  | 'frustration'; // 自述烦恼场景
 
 export interface QuestionOption {
   /** 选项主文案 */
@@ -21,10 +22,12 @@ export interface Question {
   title: string;
   /** 为什么问这条（给用户安心感） */
   why: string;
-  /** 可点选选项 */
+  /** 可点选选项（freeTextPrimary 时作为示例引导） */
   options: QuestionOption[];
   /** 自由输入占位文案 */
   placeholder: string;
+  /** 以自由输入为主（示例标签点击只填入输入框、不直接提交） */
+  freeTextPrimary?: boolean;
 }
 
 export interface Answer {
@@ -36,6 +39,16 @@ export interface Answer {
   raw: string;
 }
 
+/** 「继续深入」里的单条行动灵感 */
+export interface DeepIdea {
+  /** 灵感名称（简短行动句） */
+  title: string;
+  /** 具体怎么做 / 切入点 */
+  how: string;
+  /** 「为什么适合你」或「怎么开始第一步」 */
+  hook: string;
+}
+
 /** 洞察卡里的一个搞钱方向 */
 export interface Direction {
   title: string;
@@ -45,6 +58,8 @@ export interface Direction {
   logic: string;
   /** 这周就能低成本验证的动作（这句话也进第一步） */
   verification: string;
+  /** 继续深入：10+ 条贴合用户处境的行动灵感 */
+  deep: DeepIdea[];
 }
 
 /** 对话页消息（渲染层模型） */

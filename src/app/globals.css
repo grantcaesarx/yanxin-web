@@ -219,6 +219,22 @@ body {
   animation: pen-draw 2.6s linear infinite;
 }
 
+/* ---------- 深挖面板：底部滑入 ---------- */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* 细腻纸纹：极淡噪点，增强纸感 */
 .paper-noise {
   position: relative;

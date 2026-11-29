@@ -1,10 +1,9 @@
-import type { Answer, CategoryId, Direction, Insight } from './types';
-import { detectCrisis } from './safety';
+import type { Answer, CategoryId, DeepIdea, Direction, Insight } from './types';
 
 /**
  * MVP：基于用户回答做轻量关键词匹配，模板化拼接出洞察卡内容。
- * 6 类信息（能力/资源/经历/兴趣/时间/目标）都会真正传入洞察卡，
- * 关键表述引用用户点选或自由输入的原话。
+ * 7 类信息（能力/资源/经历/兴趣/时间/目标/自述烦恼）都会真正传入洞察卡，
+ * 关键表述引用用户点选或自由输入的原话；「纠纷烦恼」场景作为每条建议的锚点反复引用。
  * 结构刻意保留 "inputs -> insight" 的数据流，后续替换成真实 LLM 调用即可。
  */
 
@@ -24,7 +23,7 @@ function brief(text: string | undefined, max = 24): string {
 
 /** 能力类 → 方向匹配 -------------------------------------------------- */
 
-function buildContentDirection(answers: Answer[]): Direction | null {
+function buildContentDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const cap = getAnswer(answers, 'capability');
   if (!cap) return null;
   const isContent = hasAny(cap.raw, [
@@ -53,7 +52,7 @@ function buildContentDirection(answers: Answer[]): Direction | null {
   };
 }
 
-function buildServiceDirection(answers: Answer[]): Direction | null {
+function buildServiceDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const cap = getAnswer(answers, 'capability');
   const exp = getAnswer(answers, 'experience');
   if (!cap || !exp) return null;
@@ -80,7 +79,7 @@ function buildServiceDirection(answers: Answer[]): Direction | null {
   };
 }
 
-function buildTeachingDirection(answers: Answer[]): Direction | null {
+function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const cap = getAnswer(answers, 'capability');
   const goal = getAnswer(answers, 'goal');
   if (!cap) return null;
@@ -98,7 +97,7 @@ function buildTeachingDirection(answers: Answer[]): Direction | null {
   };
 }
 
-function buildMakingDirection(answers: Answer[]): Direction | null {
+function buildMakingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const interest = getAnswer(answers, 'interest');
   if (!interest) return null;
   const isMaking = hasAny(interest.raw, [
@@ -123,7 +122,7 @@ function buildMakingDirection(answers: Answer[]): Direction | null {
   };
 }
 
-function buildHookupDirection(answers: Answer[]): Direction | null {
+function buildHookupDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const resource = getAnswer(answers, 'resource');
   const interest = getAnswer(answers, 'interest');
   if (!resource) return null;
@@ -143,7 +142,7 @@ function buildHookupDirection(answers: Answer[]): Direction | null {
   };
 }
 
-function buildPivotDirection(answers: Answer[]): Direction | null {
+function buildPivotDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const goal = getAnswer(answers, 'goal');
   const time = getAnswer(answers, 'time');
   if (!goal) return null;
@@ -173,33 +172,45 @@ function buildPivotDirection(answers: Answer[]): Direction | null {
 
 /** 方向组合 ---------------------------------------------------------- */
 
+export type DirectionKey = 'content' | 'service' | 'teaching' | 'making' | 'hookup' | 'pivot';
+
+/** fallback 方向分别借用哪一套深挖灵感最贴切 */
+const FALLBACK_KEYS: DirectionKey[] = ['content', 'hookup', 'pivot'];
+
 export function generateDirections(answers: Answer[]): Direction[] {
-  const builders = [
-    buildContentDirection,
-    buildServiceDirection,
-    buildTeachingDirection,
-    buildMakingDirection,
-    buildHookupDirection,
-    buildPivotDirection,
+  const builders: {
+    key: DirectionKey;
+    build: (answers: Answer[]) => Omit<Direction, 'deep'> | null;
+  }[] = [
+    { key: 'content', build: buildContentDirection },
+    { key: 'service', build: buildServiceDirection },
+    { key: 'teaching', build: buildTeachingDirection },
+    { key: 'making', build: buildMakingDirection },
+    { key: 'hookup', build: buildHookupDirection },
+    { key: 'pivot', build: buildPivotDirection },
   ];
+
   const picked: Direction[] = [];
-  for (const builder of builders) {
-    const d = builder(answers);
-    if (d) picked.push(d);
-    if (picked.length >= 3) break;
+  for (const { key, build } of builders) {
+    const base = build(answers);
+    if (base) {
+      picked.push({ ...base, deep: buildDeepIdeas(key, answers) });
+      if (picked.length >= 3) break;
+    }
   }
   while (picked.length < 3) {
-    picked.push(fallbackDirection(picked.length, answers));
+    const base = fallbackDirection(picked.length, answers);
+    picked.push({ ...base, deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers) });
   }
   return picked;
 }
 
-function fallbackDirection(index: number, answers: Answer[]): Direction {
+function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'deep'> {
   const cap = getAnswer(answers, 'capability');
   const exp = getAnswer(answers, 'experience');
   const anchor = cap ?? exp;
   const baseQuote = anchor ? brief(anchor.raw, 26) : '你擅长的事';
-  const fallbacks: Direction[] = [
+  const fallbacks: Omit<Direction, 'deep'>[] = [
     {
       title: '把「你擅长的小事」做成一个可被搜索到的招牌',
       quote: `我们聊到的「${baseQuote}」值得被更多人看见——先从整理成一句话招牌开始。`,
@@ -227,15 +238,370 @@ function fallbackDirection(index: number, answers: Answer[]): Direction {
   return fallbacks[index] ?? fallbacks[0];
 }
 
+/** 深挖灵感：10+ 条贴合用户处境的行动建议 ------------------------------- */
+
+interface DeepTemplate {
+  title: string;
+  how: string;
+  hook: string;
+}
+
+function fillVars(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match: string, key: string) => vars[key] ?? match);
+}
+
+const DEEP_TEMPLATES: Record<DirectionKey, DeepTemplate[]> = {
+  content: [
+    {
+      title: '把「{frust8}」写成第一篇过来人的贴子',
+      how: '以「{frust8}」开头，写下 800 字「我从不会到会踩过的 3 个坑」，发到小红书或公众号。',
+      hook: '直戳「{frust8}」这个你正卡着的点，最容易引来共鸣，先试这一篇。',
+    },
+    {
+      title: '把「{cap}」拆成 10 个「能教别人」的步骤',
+      how: '用一晚把「{cap}」写成 10 条步骤 + 1 张流程图，再剪成 3 条短内容发出去。',
+      hook: '「{cap}」是你自己的经验，讲出来不需要现学，这就是天然素材。',
+    },
+    {
+      title: '用「{interest}」做 7 天日更实验',
+      how: '每天发 1 条「{interest}」相关记录 + 1 句你的真实观点，固定时段发。',
+      hook: '你能在「{interest}」上沉浸很久，把它变成输出，是最省力的坚持。',
+    },
+    {
+      title: '把「{exp}」重讲成一篇完整复盘贴',
+      how: '按时间线把「{exp}」拆成图文，结尾写「如果再让我做一次，我会…」。',
+      hook: '做成过的事最有说服力，你「{exp}」的经验就是稀缺内容。',
+    },
+    {
+      title: '收集 30 个「{frust8}」同款问题做成合集',
+      how: '在评论区/私信收集 30 个相关问题，分 5 期做成答疑合集发布。',
+      hook: '问题即选题，围绕「{frust8}」产生的问题，就是你的第一批真实读者。',
+    },
+    {
+      title: '对镜讲一次「你最会的 3 件事」',
+      how: '录 3 分钟视频「我最能帮别人的 3 件事」，发出来让熟人点评。',
+      hook: '视频是内容分发最稳的载体，先不管好不好看，先让别人知道你行。',
+    },
+    {
+      title: '写一篇「劝退文」反向输出专业度',
+      how: '围绕「{cap}」写「不建议新手马上做 X，除非…」，把踩过的坑讲透。',
+      hook: '「不建议」比「推荐」更能建立信任，你「{cap}」踩的坑越多越有说服力。',
+    },
+    {
+      title: '把每周输出归档成「第 N 期」',
+      how: '固定每周一篇，标题带「第 N 期」，形成看得见的系列感。',
+      hook: '你「{time}」有限，系列化让每篇都成为上一篇的续集，越写越省力。',
+    },
+    {
+      title: '把一次真实对话改成 Q&A 稿',
+      how: '找朋友聊 30 分钟「{cap}」，把对话整理成问答形式发布。',
+      hook: '对话体离读者最近，「{cap}」的门外汉问题就是最好的选题池。',
+    },
+    {
+      title: '用「{goal}」定一个 7 天创作小目标',
+      how: '目标别定「涨粉」，定「发满 7 条 + 回复所有人」。',
+      hook: '你说希望「{goal}」，先让「被回应」发生一次，数据自然跟上来。',
+    },
+  ],
+  service: [
+    {
+      title: '把「{cap}」写成一张「我能帮你什么」招牌',
+      how: '用 200 字写清：我擅长什么、帮谁解决什么问题、结果长什么样。',
+      hook: '招牌先立起来，需求才会找上门——「{cap}」变现正好从这一步开始。',
+    },
+    {
+      title: '回访 3 位「{exp}」里的老朋友',
+      how: '私信问一句「最近还有类似需求吗？需要的话我可以帮忙」。',
+      hook: '你说过「{exp}」，对方记得你做成过，信任成本最低。',
+    },
+    {
+      title: '挂 1 个「1 小时答疑」名额',
+      how: '发朋友圈/社群：「本周开放 1 小时答疑，前 3 人 9.9 元试价」。',
+      hook: '先让付费动作发生一次，你才知道「{time}」里的 1 小时值多少钱。',
+    },
+    {
+      title: '用「{frust8}」开一场 30 分钟义诊',
+      how: '开直播/社群答疑，主题就叫「关于「{frust8}」，我踩过的坑你别踩」。',
+      hook: '「{frust8}」是你最有体感的话题，聊着聊着真实需求就冒出来了。',
+    },
+    {
+      title: '先收成本价跑通 3 单',
+      how: '前三单只收诚意价，重点记录交付过程与客户反馈。',
+      hook: '完成 3 次最小交付后，你的定价和流程自然会有底气。',
+    },
+    {
+      title: '把每次服务写成复盘日记',
+      how: '交付后写 3 条：「这次哪里帮到了对方、下次怎么更好」。',
+      hook: '服务过程本身就是广告，让下一位客户顺着笔记找上门。',
+    },
+    {
+      title: '为「{cap}」做一页避坑清单当赠品',
+      how: '整理 10 条「{cap}」相关的常见坑，做成一张可转发的清单。',
+      hook: '赠品帮你破冰，也让人知道你在「{cap}」上是懂行的。',
+    },
+    {
+      title: '直接摆上货架：「{cap}」我能帮你做',
+      how: '在信任的群/朋友圈发：「{cap}」这件事我能帮你做，有人需要吗？先收 1 单。',
+      hook: '最直接的验证：把「{cap}」摆上货架，看有没有人愿意为它付钱。',
+    },
+    {
+      title: '记录 3 条客户原话做证言墙',
+      how: '服务后请对方用一句话说「解决了什么」，截图存档。',
+      hook: '别人的原话胜过你的自我描述，三句话就能撑起你的第一版名片。',
+    },
+    {
+      title: '把「{frust8}」讲给一位「可能懂」的人听',
+      how: '约一位前辈或朋友 30 分钟，只讲「{frust8}」，听完记 3 个启发。',
+      hook: '把烦恼说出口，答案往往随之浮现——这也是你第一次为「自己」下单。',
+    },
+  ],
+  teaching: [
+    {
+      title: '把「{cap}」压成「30 分钟学得会的一课」',
+      how: '只讲一个最实用的点，录成 30 分钟可回看的语音/图文课。',
+      hook: '新手不需要专家，需要「比我先走半步、讲得清楚」的你——恰是「{cap}」。',
+    },
+    {
+      title: '开一期「{frust8}」主题的小型分享',
+      how: '邀 5 个人听 30 分钟「{frust8} 这件事，我是怎么处理的」。',
+      hook: '「{frust8}」是你最有体感的话题，讲起来不卡壳，听众也觉得真实。',
+    },
+    {
+      title: '录一条 3 分钟「讲清一个点」的语音',
+      how: '围绕「{cap}」录一条语音，只把一个点讲到别人能复述。',
+      hook: '语音比图文更亲近，一条 3 分钟也压不垮你的「{time}」。',
+    },
+    {
+      title: '整理「{cap}」的 10 个新手坑发成图文',
+      how: '写「我学「{cap}」踩过的 10 个坑」，配一张学习路线图。',
+      hook: '新手最怕踩坑，你的坑就是他们的路标——「{exp}」的价值再变现。',
+    },
+    {
+      title: '把「{exp}」做成一次迷你案例拆解',
+      how: '把「{exp}」的过程拆成「背景—动作—结果」，发一屏长图。',
+      hook: '案例教学比讲理论有说服力，你亲手做过的「{exp}」就是招牌课。',
+    },
+    {
+      title: '征集 3 个「{frust8}」同款问题直播解答',
+      how: '发问卷/私信收集 3 个同款问题，开 30 分钟直播逐一解答。',
+      hook: '带着真实问题开讲，比自说自话更能留住人，也帮你攒第一批学员。',
+    },
+    {
+      title: '画一张「从 0 到 1」的路线图',
+      how: '把你「{cap}」的学习路径画成 5 步地图，配简单说明。',
+      hook: '「会的人不教、教的人不会」——你能从 0 学会「{cap}」，这张图就是稀缺品。',
+    },
+    {
+      title: '找 2 个身边人免费试听并录音',
+      how: '把试听过程录下来，重点记下他们问得最多的问题。',
+      hook: '试听反馈是你大纲最好的地图，先小范围验证比憋大招靠谱。',
+    },
+    {
+      title: '把输出统一标成「第 N 讲」',
+      how: '语音/图文/直播都归到同一系列矩阵里，形成体系。',
+      hook: '「{goal}」需要积累信任，系列化让每一讲都在为下一讲铺垫。',
+    },
+    {
+      title: '发起 7 天陪跑小社群',
+      how: '拉一个 7 天群，每天给 1 个 5 分钟任务 + 晚上统一答疑。',
+      hook: '陪跑比单次课更能沉淀人和口碑；你「{time}」，5 分钟级的轻任务刚好带得动。',
+    },
+  ],
+  making: [
+    {
+      title: '做 1 个「{interest}」周边样品',
+      how: '基于「{interest}」做 1 个最小样品，在自然光下拍 3 张照片。',
+      hook: '你「{interest}」的沉浸感就是产品雏形，先把样品握在手里。',
+    },
+    {
+      title: '发「过程记录」问「这个值 XX 吗」',
+      how: '把制作过程剪成 30 秒视频，配文「这个值多少钱？我认真问」。',
+      hook: '用提问代替报价，评论区就会帮你定价，还能攒一波真实意向。',
+    },
+    {
+      title: '把「{frust8}」做成一件具象的小物',
+      how: '把「{frust8}」画/做成能摆出来的东西——明信片、装饰、手账页都行。',
+      hook: '把烦恼做出来，焦虑就安放了一半——这个动作本身就很有仪式感。',
+    },
+    {
+      title: '周末小摊 / 社群接龙预售 1 件',
+      how: '带上 3 个样品去一次市集，或在社群发起接龙预售。',
+      hook: '一次出摊就能测出「有没有人想要」，比在家猜测真实一百倍。',
+    },
+    {
+      title: '做 3 个版本让朋友盲选',
+      how: '同款做 3 个细节不同的版本，让 5 个朋友盲选并说理由。',
+      hook: '「{time}」有限也别省掉这步，盲选反馈直接告诉你该优化哪里。',
+    },
+    {
+      title: '给每个样品写 30 字故事文案',
+      how: '每个作品配一段「为什么做它」的小故事。',
+      hook: '手作卖的是故事和温度，你「{frust8}」里的情绪反而就是最好的文案。',
+    },
+    {
+      title: '用「{time}」固定一个「手工时段」',
+      how: '把 DIY 时间写进日程，和上班一样不许挪用。',
+      hook: '「{time}」再碎，固定下来就能攒出作品，这就是你的产能。',
+    },
+    {
+      title: '拍一条 30 秒制作短视频',
+      how: '只拍「从 0 到成品」的加速镜头，配一句文案。',
+      hook: '「过程视频」比成品图更有传播力，第一条先发出去再说。',
+    },
+    {
+      title: '找 5 个陌生人问「你想买吗 / 出多少」',
+      how: '带着样品或图文，问 5 个不认识你的人这两个问题。',
+      hook: '陌生人的回答才接近真实市场，5 个样本就够你判断方向。',
+    },
+    {
+      title: '记一笔「材料 + 工时」账',
+      how: '每个样品记录成本与耗时，算出能复制的定价。',
+      hook: '定价不是拍脑袋；把账算清，你的「{goal}」才有具体数字撑腰。',
+    },
+  ],
+  hookup: [
+    {
+      title: '列出「{exp}」里的人脉清单',
+      how: '写下 10 个「认识且靠谱」的人，标出各自的需求与能力。',
+      hook: '这些人本就在你的半径里，先盘点再谈撮合，千万别浪费「{exp}」的积累。',
+    },
+    {
+      title: '撮合第一对「A 有需求 × B 能解决」',
+      how: '从清单里找一对需求互补的人，正式介绍一次。',
+      hook: '第一单撮合不求收费，先把「两边都感谢你」这个机制跑起来。',
+    },
+    {
+      title: '把「{frust8}」抛给认识的人收集解法',
+      how: '在朋友圈问一句「{frust8}，有人遇到过吗」，收集真实故事。',
+      hook: '「{frust8}」一旦说出口，你会发现身边就有答案渠道——这就是连接的起点。',
+    },
+    {
+      title: '建一个「需求收集」群，先不交易',
+      how: '拉一个主题群，只做两件事：大家发需求、你整理归档。',
+      hook: '先做信息枢纽不做生意，群活跃起来后你的位置自然重要。',
+    },
+    {
+      title: '复盘「{res}」里资源的真实使用率',
+      how: '把你「{res}」的牌列一遍，标出哪些其实一直闲置。',
+      hook: '闲置的牌才是最便宜的启动资源，盘点完你会有意外发现。',
+    },
+    {
+      title: '写一条「我认识谁、能帮上什么」的朋友圈',
+      how: '公开说「最近在撮合一些资源，需要 XX 或能提供 XX 的可以找我」。',
+      hook: '信息只有流动才有价值，一句话就能让需求自己来找你。',
+    },
+    {
+      title: '每周三做一次「牵线 1 人」实验',
+      how: '每周固定介绍 1 个人给你认识的人，不问回报。',
+      hook: '你「{time}」有限，把撮合做成一件固定的例行动作最靠谱。',
+    },
+    {
+      title: '把撮合过程写成「中间人日记」',
+      how: '每次牵线后用 3 句话记录「发生了什么、下次怎么改」。',
+      hook: '过程记录就是你的方法论，也是以后「{goal}」谈介绍费的话术素材。',
+    },
+    {
+      title: '采访 2 位「既缺资源也在找人」的朋友',
+      how: '每人 20 分钟，只问「你现在最卡的是什么」，记下来不评判。',
+      hook: '最真实的供需都在朋友身上，问出来你就有了第一批单子线索。',
+    },
+    {
+      title: '约定介绍费前，先做 3 次免费撮合',
+      how: '前 3 次不收费，专注把履约体验做漂亮。',
+      hook: '信任没建立前收钱会伤关系，3 次成功案例才是你收介绍费的通行证。',
+    },
+  ],
+  pivot: [
+    {
+      title: '本周目标就定「成交 1 笔小额」',
+      how: '金额定在你敢承受的心理线下，先让「有人付钱」发生一次。',
+      hook: '你说「{goal}」，一笔成交胜过十次犹豫，这就是最快的正反馈。',
+    },
+    {
+      title: '用「{frust8}」定一个 7 天小实验',
+      how: '把「{frust8}」拆成一个「7 天里往前挪一小步」的动作，做完就复盘。',
+      hook: '「{frust8}」正是你最有动力的切口，把烦恼推进一半就是实验成果。',
+    },
+    {
+      title: '三单式定价实验',
+      how: '连做 3 笔小单，分别试 3 个价位，看哪一档最顺。',
+      hook: '靠 3 个真实样本定价，远超你猜一个月——「{cap}」值得这个测试。',
+    },
+    {
+      title: '固定每周 30 分钟复盘',
+      how: '只记 3 组数：见了谁、做了啥、收到什么反馈。',
+      hook: '「{time}」再满也能挤出半小时，数据会代替情绪告诉你方向。',
+    },
+    {
+      title: '把「{goal}」拆成本周 3 个数',
+      how: '例：「发 3 条内容 + 聊 5 个人 + 收 1 笔」，写下来贴墙上。',
+      hook: '「{goal}」是个大词，拆成 3 个数就变成这周能做完的事。',
+    },
+    {
+      title: '把「{time}」当冲刺期用',
+      how: '集中火力 7 天，之后休息 3 天，再决定是否继续。',
+      hook: '慢热的人不缺决心，缺「先全力 7 天」的时限——恰好你的「{time}」够用。',
+    },
+    {
+      title: '每天写 1 条「今日进了一步」',
+      how: '睡前 1 分钟写一句，发在只有自己可见的地方。',
+      hook: '正反馈是「{goal}」路上最稀缺的燃料，先把胜利感攒起来。',
+    },
+    {
+      title: '拆解 1 个对标者的报价单',
+      how: '找一个同类小生意，算出它的定价结构与交付内容。',
+      hook: '把「{interest}」的钻研劲用在拆价单上，一份就够你定价三次。',
+    },
+    {
+      title: '让第一次成交「慢一点、深一点」',
+      how: '第一位客户只收小钱，但把服务做深，请对方帮你转介绍。',
+      hook: '第一单的价值不是钱，是口碑起点；做好了「{goal}」就能复制。',
+    },
+    {
+      title: '成交后立刻记下客户 3 句原话',
+      how: '在问卷或聊天里问「你觉得最值的是哪一点」，原话存档。',
+      hook: '原话是后续所有文案的弹药，也是你走出「{frust8}」后最踏实的证据。',
+    },
+  ],
+};
+
+function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
+  const cap = getAnswer(answers, 'capability');
+  const res = getAnswer(answers, 'resource');
+  const exp = getAnswer(answers, 'experience');
+  const interest = getAnswer(answers, 'interest');
+  const time = getAnswer(answers, 'time');
+  const goal = getAnswer(answers, 'goal');
+  const frust = getAnswer(answers, 'frustration');
+
+  const vars: Record<string, string> = {
+    cap: brief(cap?.raw, 8) || '你顺手的那件事',
+    res: brief(res?.raw, 8) || '手头已有的东西',
+    exp: brief(exp?.raw, 10) || '你做成过的事',
+    interest: brief(interest?.raw, 8) || '你沉浸的小爱好',
+    time: brief(time?.raw, 10) || '可以安排的时间',
+    goal: brief(goal?.raw, 10) || '想先跑起来',
+    frust: brief(frust?.raw, 30) || '那件反复想起来的小事',
+    frust8: brief(frust?.raw, 12) || '那件小事',
+  };
+
+  return (DEEP_TEMPLATES[key] ?? []).map((t) => ({
+    title: fillVars(t.title, vars),
+    how: fillVars(t.how, vars),
+    hook: fillVars(t.hook, vars),
+  }));
+}
+
 /** 完整洞察卡 -------------------------------------------------------- */
 
-export function generateInsight(answers: Answer[]): Insight {
+export function createInsightFromAnswers(answers: Answer[]): Insight {
   const cap = getAnswer(answers, 'capability');
   const resource = getAnswer(answers, 'resource');
   const exp = getAnswer(answers, 'experience');
   const interest = getAnswer(answers, 'interest');
   const time = getAnswer(answers, 'time');
   const goal = getAnswer(answers, 'goal');
+  const frust = getAnswer(answers, 'frustration');
 
   const capText = brief(cap?.raw, 30) || '一些你自己习以为常的技能';
   const expText = brief(exp?.raw, 30) || '做成了、也被看见过的事';
@@ -243,6 +609,7 @@ export function generateInsight(answers: Answer[]): Insight {
   const timeText = time?.raw || '可以安排的时间';
   const resourceText = brief(resource?.raw, 26) || '手头还没有特别的资源';
   const goalText = brief(goal?.raw, 20) || '找到方向';
+  const frustText = brief(frust?.raw, 32) || '那件反复想起来、有点烦的小事';
 
   const directions = generateDirections(answers);
 
@@ -257,6 +624,9 @@ export function generateInsight(answers: Answer[]): Insight {
       ? `你还保留了「${interestText}」这样的兴趣。别小看它，方向往往就藏在「不坚持也愿意做」的事情里。`
       : '你还保留着自己的兴趣小火苗。别小看它，方向往往藏在「不需要坚持也愿意做」的事里。',
     `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`,
+    frust
+      ? `最后，我记住了你说的「${frustText}」。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
+      : '我不急着给你一个远大目标——这周，先把眼前的某个结，解开一点点就很好。',
   ];
 
   const theme = goal
@@ -272,21 +642,14 @@ export function generateInsight(answers: Answer[]): Insight {
         ? `从三个方向里挑一个你最有感觉的「${brief(directions[0].title, 18)}」，把它配套的验证动作定为本周目标：${directions[0].verification}`
         : '挑一个最有感觉的方向，从它的「低成本验证」动作开始。',
       time: `按你说的「${timeText}」来排：周一到周四每天 30 分钟推进，周末 1 小时复盘数据与真实反馈。`,
-      note: `你希望「${goalText}」，所以这周唯一的标准是：让「有人愿意回应 / 付费」发生一次。真的发生了，再谈坚持。`,
+      note: `你希望「${goalText}」——而这周最真实的标准，是让「${frustText}」这件事往前推进哪怕一步。有人回应、还是想明白了，都算成功。`,
     },
     whyThese: [
       `三个方向都从你「说起话来眼睛会亮」的那部分出发：你提到「${interestText}」——不用你现学一门新技能。`,
       `它们都自带一个能直接做的「低成本验证」动作：不囤货、不押注，这周就能拿到真实反馈。`,
       `你提到资源上「${resourceText}」——所以三个方向都以「你手里已有的东西」为起点，几乎不需要额外启动资金。`,
+      `每一个方向里，都有一步是直接冲着「${frustText}」这个你最在意的场景去的——建议不是套话，是贴着你的日子长出来的。`,
     ],
     createdAt: Date.now(),
   };
-}
-
-/** 供对话页判断是否应该转介（复用入口） */
-export { detectCrisis };
-
-/** 供给页面使用的统一产出入口（mock；后续换成真实模型调用） */
-export function createInsightFromAnswers(answers: Answer[]): Insight {
-  return generateInsight(answers);
 }
