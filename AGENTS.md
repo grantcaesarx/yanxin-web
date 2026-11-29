@@ -63,3 +63,33 @@
 
 - 模板默认预装核心组件库 `shadcn/ui`，位于`src/components/ui/`目录下
 - Next.js 项目**必须默认**采用 shadcn/ui 组件、风格和规范，**除非用户指定用其他的组件和规范。**
+
+## yanxin（言心）产品模块
+
+移动端优先的 AI 方向梳理 MVP，三路由单页应用：
+
+```
+src/
+├── app/
+│   ├── page.tsx            # 落地页（主标题 + CTA + 三步说明）
+│   ├── chat/page.tsx       # 对话页（6 类信息追问 + 选项点选 + 进度 + 危机转介）
+│   └── insight/page.tsx    # 洞察卡页（五部分精品卡片 + 分享/重新开始）
+├── components/
+│   ├── shell.tsx           # 移动端外壳（桌面居中卡片式）
+│   ├── brand.tsx           # 品牌字标「言心 yanxin」
+│   ├── ai-avatar.tsx       # AI（姐姐）头像
+│   ├── chat/               # 对话页子组件（状态机/消息流/选项面板/产出卡/危机卡）
+│   └── insight/            # 洞察卡页组件
+└── lib/
+    ├── types.ts            # 领域类型（Question/Answer/Insight/ChatMessage）
+    ├── questions.ts        # 六类追问题库 + 阈值（MIN_ANSWERS_TO_GENERATE=4）
+    ├── safety.ts           # 心理危机检测与温和转介话术（安全红线）
+    ├── insight.ts          # mock 洞察生成（inputs->Insight，后续可换真实模型）
+    └── storage.ts          # localStorage 会话读写（对话页 -> 洞察卡页）
+```
+
+关键约定：
+- **流程**：聊天收集 >= 4 类信息即可产出；回答内容存 localStorage 后跳转洞察卡页。
+- **接入真实模型**：替换 `src/lib/insight.ts` 的 `createInsightFromAnswers` 与 `src/lib/questions.ts` 题库即可，页面组件无需改动。
+- **安全红线**：`src/lib/safety.ts` 关键词命中即触发温和转介（12356 心理援助热线等），不做任何分析建议。
+- **视觉规范**：设计 Token 与风格约束见 `DESIGN.md`（冷暖色系 #E85D4A/#FFF4EE/#2D2A26/#C9A87C/#4A9E6F），改动 UI 前先读它。
