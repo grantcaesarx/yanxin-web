@@ -109,7 +109,7 @@ export function MessageList({
 
         return (
           <div key={msg.id} className="flex justify-end animate-fade-up">
-            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-3 text-[0.9rem] leading-6 text-white shadow-[0_8px_18px_-10px_rgb(232_93_74/0.7)]">
+            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand px-4 py-3 text-[0.9rem] leading-6 text-white shadow-[0_8px_18px_-10px_rgb(240_101_74/0.7)]">
               {msg.text}
             </div>
           </div>

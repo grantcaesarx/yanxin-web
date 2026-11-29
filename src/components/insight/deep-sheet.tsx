@@ -52,6 +52,12 @@ export function DeepSheet({
           <p className="mt-2.5 text-[0.83rem] leading-6 text-ink/75">
             {direction.logic}
           </p>
+          {direction.idealEcho ? (
+            <p className="mt-2.5 flex items-start gap-1.5 text-[0.8rem] font-medium text-gold">
+              <Sparkles className="mt-0.5 size-3.5 shrink-0" />
+              {direction.idealEcho}
+            </p>
+          ) : null}
         </div>
         <p className="mt-4 text-[0.8rem] leading-5 text-muted-foreground">
           下面这 {total} 条灵感，是专门照着你的情况写的——不用全做，先挑一条最顺手的。

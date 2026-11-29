@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   CalendarDays,
   ChevronRight,
+  GitCompareArrows,
   Heart,
   Lightbulb,
   ListChecks,
@@ -17,7 +18,7 @@ import {
 import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
 import { DeepSheet } from '@/components/insight/deep-sheet';
-import { loadInsight, clearSession } from '@/lib/storage';
+import { loadSession, clearSession } from '@/lib/session';
 import type { Direction, Insight } from '@/lib/types';
 
 function formatDate(ts: number) {
@@ -25,7 +26,7 @@ function formatDate(ts: number) {
   return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 }
 
-/** 洞察卡页：先读本地会话；没有就引导去对话 */
+/** 洞察卡页：读本地会话（信封内页为浅纸深字，自成对比），没有就引导去对话 */
 export function InsightScreen() {
   const router = useRouter();
   const [insight, setInsight] = useState<Insight | null>(null);
@@ -34,7 +35,8 @@ export function InsightScreen() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setInsight(loadInsight());
+    const session = loadSession();
+    setInsight(session?.insight ?? null);
     setLoaded(true);
   }, []);
 
@@ -53,14 +55,14 @@ export function InsightScreen() {
       <Shell>
         <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
           <Heart className="size-10 text-brand/70" />
-          <h1 className="text-xl font-semibold text-ink">还没有你的洞察卡</h1>
+          <h1 className="text-xl font-semibold text-ink">还没有写给你的信</h1>
           <p className="text-sm leading-6 text-muted-foreground">
             先和言心聊几分钟，把你的经历和本事讲出来，
-            这里就会长出一张属于你的方向卡。
+            这里就会长出一封属于你的方向信。
           </p>
           <Link
             href="/chat"
-            className="mt-2 inline-flex h-12 items-center justify-center rounded-2xl bg-brand px-8 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(232_93_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98]"
+            className="mt-2 inline-flex h-12 items-center justify-center rounded-2xl bg-brand px-8 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(240_101_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98]"
           >
             去和言心聊聊
           </Link>
@@ -104,7 +106,7 @@ export function InsightScreen() {
   return (
     <Shell>
       <div className="flex flex-1 flex-col px-5 pt-6 pb-10">
-        {/* 卡片顶部水印 */}
+        {/* 顶栏水印 */}
         <header className="mb-6 flex items-center justify-between">
           <Brand />
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -113,127 +115,191 @@ export function InsightScreen() {
           </span>
         </header>
 
-        {/* 卡片主体 */}
-        <article className="overflow-hidden rounded-[1.75rem] border border-border/80 bg-card shadow-[0_20px_60px_-30px_rgb(201_168_124/0.6)]">
-          {/* 卡头渐变条 */}
-          <div className="h-2 bg-gradient-to-r from-brand via-[#f09277] to-gold" />
+        {/* 信封：外皮深棕 + 内页暖纸（浅底深字） */}
+        <article className="animate-envelope-in">
+          {/* 外皮：深棕信封 + 上方翻盖 + 火漆 */}
+          <div className="relative mx-1 rounded-[1.6rem] border border-[#4a3a2c]/80 bg-gradient-to-b from-[#2a2017] to-[#211913] p-3 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]">
+            {/* 封口：倒三角翻盖 */}
+            <div aria-hidden className="absolute top-0 left-1/2 h-6 w-[68%] -translate-x-1/2 rounded-b-[2rem] bg-gradient-to-b from-[#31271d] to-transparent opacity-90" />
+            {/* 火漆 */}
+            <div className="absolute top-5 left-1/2 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-[#f0654a] to-[#c94f38] shadow-[0_6px_16px_-6px_rgb(240_101_74/0.8)]">
+              <Heart className="size-4 text-[#fff4ea]" fill="currentColor" strokeWidth={0} />
+            </div>
 
-          <div className="px-5 py-6 sm:px-6">
-            {/* ① 关于你 */}
-            <section className="border-b border-dashed border-border pb-6">
-              <SectionTag index="01" label="关于你" icon={Heart} />
-              <h2 className="mt-3 font-serif text-[1.55rem] leading-snug font-semibold text-ink">
-                {insight.theme}
-              </h2>
-              <div className="mt-4 flex flex-col gap-3">
-                {insight.aboutYou.map((p) => (
-                  <p key={p} className="text-[0.88rem] leading-6 text-ink/80">
-                    {p}
+            {/* 内页：暖纸 */}
+            <div className="relative mt-8 overflow-hidden rounded-[1.15rem] bg-[#f4e8d8] px-5 py-6 text-[#3a2d22] sm:px-6">
+              {/* 纸面微光 */}
+              <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(rgb(58 45 34 / 12%) 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
+
+              {/* ① 关于你 */}
+              <section className="relative border-b border-dashed border-[#3a2d22]/25 pb-6">
+                <SectionTag index="01" label="关于你" icon={Heart} />
+                <h2 className="mt-3 font-serif text-[1.55rem] leading-snug font-semibold text-[#3a2d22]">
+                  {insight.theme}
+                </h2>
+                <div className="mt-4 flex flex-col gap-3">
+                  {insight.aboutYou.map((p) => (
+                    <p key={p} className="text-[0.88rem] leading-6 text-[#4a3a2c]/90">
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              </section>
+
+              {/* ② 这扇门的两边 */}
+              <section className="relative border-b border-dashed border-[#3a2d22]/25 py-6">
+                <SectionTag index="02" label="这扇门的两边" icon={GitCompareArrows} />
+                <div className="mt-4 flex flex-col gap-3">
+                  <div className="rounded-2xl border border-[#3a2d22]/15 bg-[#3a2d22]/[0.045] p-4">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8a6f55]">
+                      <span className="size-1.5 rounded-full bg-[#8a6f55]/50" />
+                      现在的你（还在夜里）
+                    </p>
+                    <ul className="mt-2.5 flex flex-col gap-2">
+                      {insight.twoYou.now.map((t) => (
+                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-[#3a2d22]/70">
+                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-[#8a6f55]/40" />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <p className="flex items-center justify-center gap-2 font-serif text-sm text-[#b7875c]">
+                    <span className="h-px w-8 bg-[#b7875c]/40" />
+                    你只差一个天亮
+                    <span className="h-px w-8 bg-[#b7875c]/40" />
                   </p>
-                ))}
-              </div>
-            </section>
 
-            {/* ② 3 个搞钱方向 */}
-            <section className="border-b border-dashed border-border py-6">
-              <SectionTag index="02" label="3 个搞钱方向" icon={Lightbulb} />
-              <div className="mt-4 flex flex-col gap-4">
-                {insight.directions.map((dir, i) => (
-                  <div
-                    key={dir.title}
-                    className="rounded-2xl border border-gold/25 bg-cream/60 p-4"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-brand/10 font-serif text-sm text-brand">
-                        {i + 1}
-                      </span>
-                      <h3 className="pt-0.5 text-[0.95rem] font-semibold leading-6 text-ink">
-                        {dir.title}
-                      </h3>
+                  <div className="rounded-2xl border border-[#b7875c]/45 bg-gradient-to-b from-[#f0654a]/10 to-[#e8c08a]/25 p-4 shadow-[0_8px_24px_-14px_rgb(240_101_74/0.4)]">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c94f38]">
+                      <span className="size-1.5 rounded-full bg-[#c94f38]" />
+                      门后的你（天亮了）
+                    </p>
+                    <ul className="mt-2.5 flex flex-col gap-2">
+                      {insight.twoYou.future.map((t) => (
+                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-[#3a2d22]/85">
+                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-[#c94f38]/70" />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              {/* ③ 3 个搞钱方向 */}
+              <section className="relative border-b border-dashed border-[#3a2d22]/25 py-6">
+                <SectionTag index="03" label="3 个搞钱方向" icon={Lightbulb} />
+                <div className="mt-4 flex flex-col gap-4">
+                  {insight.directions.map((dir, i) => (
+                    <div key={dir.title} className="rounded-2xl border border-[#3a2d22]/15 bg-[#faf0e2] p-4 shadow-[0_4px_14px_-10px_rgb(58_45_34/0.4)]">
+                      <div className="flex items-start gap-3">
+                        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-[#c94f38]/10 font-serif text-sm text-[#c94f38]">
+                          {i + 1}
+                        </span>
+                        <h3 className="pt-0.5 text-[0.95rem] font-semibold leading-6 text-[#3a2d22]">
+                          {dir.title}
+                        </h3>
+                      </div>
+                      <p className="mt-2.5 border-l-2 border-[#b7875c]/60 pl-3 font-serif text-[0.85rem] leading-6 text-[#8a6f55]">
+                        {dir.quote}
+                      </p>
+                      <p className="mt-2.5 text-[0.83rem] leading-6 text-[#3a2d22]/80">
+                        {dir.logic}
+                      </p>
+                      <p className="mt-2 rounded-xl bg-[#7dbd95]/12 px-3 py-2.5 text-[0.8rem] leading-5 text-[#3f7a58]">
+                        低成本验证：{dir.verification}
+                      </p>
+                      {dir.idealEcho ? (
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[#b7875c]">
+                          <Sparkles className="size-3.5 shrink-0" />
+                          {dir.idealEcho}
+                        </p>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setActiveDir(dir)}
+                        className="mt-3 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-[#c94f38] transition active:scale-[0.98]"
+                      >
+                        继续深入这个方向
+                        <ChevronRight className="size-3.5" />
+                      </button>
                     </div>
-                    <p className="mt-2.5 border-l-2 border-gold/50 pl-3 font-serif text-[0.85rem] leading-6 text-gold">
-                      {dir.quote}
-                    </p>
-                    <p className="mt-2.5 text-[0.83rem] leading-6 text-ink/75">
-                      {dir.logic}
-                    </p>
-                    <p className="mt-2 rounded-xl bg-moss/10 px-3 py-2.5 text-[0.8rem] leading-5 text-moss">
-                      低成本验证：{dir.verification}
-                    </p>
+                  ))}
+                </div>
+              </section>
+
+              {/* ④ 这周能做的第一步 */}
+              <section className="relative border-b border-dashed border-[#3a2d22]/25 py-6">
+                <SectionTag index="04" label="这周能做的第一步" icon={Target} />
+                <div className="mt-4 rounded-2xl border border-[#c94f38]/30 bg-[#c94f38]/[0.06] p-4">
+                  <p className="font-serif text-lg font-semibold text-[#c94f38]">
+                    先完成 1 次「最小闭环」
+                  </p>
+                  <p className="mt-2.5 text-[0.88rem] leading-6 text-[#3a2d22]/90">
+                    {insight.firstStep.action}
+                  </p>
+                  <p className="mt-2 text-[0.82rem] leading-6 text-[#3a2d22]/75">
+                    {insight.firstStep.time}
+                  </p>
+                  <p className="mt-2.5 text-[0.78rem] leading-5 text-[#8a6f55]">
+                    {insight.firstStep.note}
+                  </p>
+                </div>
+              </section>
+
+              {/* ⑤ 选型逻辑 */}
+              <section className="relative border-b border-dashed border-[#3a2d22]/25 py-6">
+                <SectionTag index="05" label="为什么是这 3 个方向" icon={ListChecks} />
+                <ul className="mt-4 flex flex-col gap-2.5">
+                  {insight.whyThese.map((w) => (
+                    <li key={w} className="flex items-start gap-2.5 text-[0.85rem] leading-6 text-[#3a2d22]/85">
+                      <span className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-[#b7875c]" />
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* ⑥ 继续深入钩子 */}
+              <section className="relative pt-6">
+                <SectionTag index="06" label="还想走得更远" icon={Sparkles} />
+                <p className="mt-3 text-[0.82rem] leading-6 text-[#8a6f55]">
+                  每个方向下面都藏着 10+ 条贴着你的行动灵感。
+                  挑一个最心动的，点开看看怎么走得更远：
+                </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  {insight.directions.map((dir, i) => (
                     <button
+                      key={dir.title}
                       type="button"
                       onClick={() => setActiveDir(dir)}
-                      className="mt-3 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-brand transition active:scale-[0.98]"
+                      className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#3a2d22]/15 bg-[#faf0e2] px-4 py-3 text-left transition hover:border-[#c94f38]/50 hover:bg-[#c94f38]/5 active:scale-[0.99]"
                     >
-                      继续深入这个方向
-                      <ChevronRight className="size-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* ③ 这周能做的第一步 */}
-            <section className="border-b border-dashed border-border py-6">
-              <SectionTag index="03" label="这周能做的第一步" icon={Target} />
-              <div className="mt-4 rounded-2xl border border-brand/25 bg-brand/[0.07] p-4">
-                <p className="font-serif text-lg font-semibold text-brand">
-                  先完成 1 次「最小闭环」
-                </p>
-                <p className="mt-2.5 text-[0.88rem] leading-6 text-ink/85">
-                  {insight.firstStep.action}
-                </p>
-                <p className="mt-2 text-[0.82rem] leading-6 text-ink/70">
-                  {insight.firstStep.time}
-                </p>
-                <p className="mt-2.5 text-[0.78rem] leading-5 text-muted-foreground">
-                  {insight.firstStep.note}
-                </p>
-              </div>
-            </section>
-
-            {/* ④ 选型逻辑 */}
-            <section className="border-b border-dashed border-border py-6">
-              <SectionTag index="04" label="为什么是这 3 个方向" icon={ListChecks} />
-              <ul className="mt-4 flex flex-col gap-2.5">
-                {insight.whyThese.map((w) => (
-                  <li
-                    key={w}
-                    className="flex items-start gap-2.5 text-[0.85rem] leading-6 text-ink/80"
-                  >
-                    <span className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-gold" />
-                    {w}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            {/* ⑤ 继续深入钩子 */}
-            <section className="pt-6">
-              <SectionTag index="05" label="还想走得更远" icon={Sparkles} />
-              <p className="mt-3 text-[0.82rem] leading-6 text-muted-foreground">
-                每个方向下面都藏着 10+ 条贴着你的行动灵感。
-                挑一个最心动的，点开看看怎么走得更远：
-              </p>
-              <div className="mt-3 flex flex-col gap-2">
-                {insight.directions.map((dir, i) => (
-                  <button
-                    key={dir.title}
-                    type="button"
-                    onClick={() => setActiveDir(dir)}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-gold/25 bg-cream px-4 py-3 text-left transition hover:border-brand/50 hover:bg-brand/5 active:scale-[0.99]"
-                  >
-                    <span className="min-w-0 text-[0.85rem] font-medium text-ink">
-                      <span className="mr-2 font-serif text-brand tabular-nums">
-                        {i + 1}
+                      <span className="min-w-0 text-[0.85rem] font-medium text-[#3a2d22]">
+                        <span className="mr-2 font-serif text-[#c94f38] tabular-nums">
+                          {i + 1}
+                        </span>
+                        <span className="truncate">{dir.title}</span>
                       </span>
-                      <span className="truncate">{dir.title}</span>
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-brand/70" />
-                  </button>
-                ))}
+                      <ChevronRight className="size-4 shrink-0 text-[#c94f38]/70" />
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* 落款 */}
+              <div className="relative mt-7 flex items-end justify-between">
+                <p className="font-serif text-[0.8rem] italic text-[#8a6f55]">
+                  天亮前 · 言心为你写下
+                </p>
+                <div className="flex items-center gap-1 text-[0.72rem] text-[#8a6f55]">
+                  <Heart className="size-3.5" fill="currentColor" strokeWidth={0} />
+                  言心 yanxin
+                </div>
               </div>
-            </section>
+            </div>
           </div>
         </article>
 
@@ -250,14 +316,14 @@ export function InsightScreen() {
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex h-13 items-center gap-2 rounded-2xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(232_93_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98]"
+            className="inline-flex h-13 items-center gap-2 rounded-2xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(240_101_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98]"
           >
             <Share2 className="size-4" />
-            {copied ? '已复制' : '分享这张卡'}
+            {copied ? '已复制' : '分享这封信'}
           </button>
         </footer>
         <p className="mt-4 text-center text-[0.7rem] text-muted-foreground/80">
-          洞察卡由言心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
+          这封信由言心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
         </p>
       </div>
 
@@ -283,13 +349,13 @@ function SectionTag({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="grid size-6 place-items-center rounded-md bg-brand/10 text-brand">
+      <span className="grid size-6 place-items-center rounded-md bg-[#c94f38]/10 text-[#c94f38]">
         <Icon className="size-3.5" strokeWidth={2} />
       </span>
-      <span className="font-serif text-sm tracking-widest text-gold">
+      <span className="font-serif text-sm tracking-widest text-[#b7875c]">
         {index}
       </span>
-      <span className="text-[0.82rem] font-semibold tracking-wide text-ink/70">
+      <span className="text-[0.82rem] font-semibold tracking-wide text-[#3a2d22]/80">
         {label}
       </span>
     </div>

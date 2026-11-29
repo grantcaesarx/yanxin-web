@@ -76,7 +76,7 @@ export function OptionPanel({
             onClick={submit}
             disabled={busy || !draft.trim()}
             aria-label="发送"
-            className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_14px_-6px_rgb(232_93_74/0.6)] transition active:scale-95 disabled:opacity-50"
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_14px_-6px_rgb(240_101_74/0.6)] transition active:scale-95 disabled:opacity-50"
           >
             <Send className="size-4" />
           </button>
@@ -140,7 +140,7 @@ export function OptionPanel({
             onClick={submit}
             disabled={busy || !draft.trim()}
             aria-label="发送"
-            className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_14px_-6px_rgb(232_93_74/0.6)] transition active:scale-95 disabled:opacity-50"
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_14px_-6px_rgb(240_101_74/0.6)] transition active:scale-95 disabled:opacity-50"
           >
             <Send className="size-4" />
           </button>

@@ -10,7 +10,7 @@ export function CrisisCard() {
   return (
     <div className="flex items-start gap-2.5 animate-fade-up">
       <AiAvatar size="sm" withHalo />
-      <div className="min-w-0 max-w-[86%] rounded-2xl rounded-bl-md border border-brand/30 bg-white p-4 shadow-[0_10px_30px_-18px_rgb(232_93_74/0.45)]">
+      <div className="min-w-0 max-w-[86%] rounded-2xl rounded-bl-md border border-brand/30 bg-card p-4 shadow-[0_10px_30px_-18px_rgb(240_101_74/0.45)]">
         <div className="flex items-center gap-2">
           <span className="grid size-7 place-items-center rounded-full bg-brand/10 text-brand">
             <HeartHandshake className="size-4" />

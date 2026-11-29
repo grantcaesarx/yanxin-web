@@ -66,30 +66,36 @@
 
 ## yanxin（言心）产品模块
 
-移动端优先的 AI 方向梳理 MVP，三路由单页应用：
+移动端优先的 AI 方向梳理 MVP，三路由单页应用，全站「深夜书房」深暖夜色视觉：
 
 ```
 src/
 ├── app/
-│   ├── page.tsx            # 落地页（主标题 + CTA + 三步说明）
-│   ├── chat/page.tsx       # 对话页（6 类信息追问 + 选项点选 + 进度 + 危机转介）
-│   └── insight/page.tsx    # 洞察卡页（五部分精品卡片 + 分享/重新开始）
+│   ├── page.tsx            # 落地页（深夜书房的门 + 光之门 + 三步说明 + CTA）
+│   ├── chat/page.tsx       # 对话页（8 类信息追问 + 选项点选 + 进度 + 危机转介）
+│   └── insight/page.tsx    # 洞察卡页（黎明信封：五部分精品卡片 + 分享/重新开始）
 ├── components/
-│   ├── shell.tsx           # 移动端外壳（桌面居中卡片式）
+│   ├── shell.tsx           # 移动端外壳（桌面居中卡片式，深夜光晕）
 │   ├── brand.tsx           # 品牌字标「言心 yanxin」
-│   ├── ai-avatar.tsx       # AI（姐姐）头像
-│   ├── chat/               # 对话页子组件（状态机/消息流/选项面板/产出卡/危机卡）
-│   └── insight/            # 洞察卡页组件
+│   ├── ai-avatar.tsx       # AI（姐姐）头像（size/withHalo）
+│   ├── light-door.tsx      # 落地页光之门（门缝涌光 + 粒子）
+│   ├── portal-entry.tsx    # 「推开这扇门」按钮 + WorldGate 转场触发
+│   ├── world-gate.tsx      # 世界切换转场仪式（门外夜色 → 书房灯光）
+│   ├── chat/               # 对话页子组件（消息流/选项面板/产出卡/危机卡/生成过渡）
+│   └── insight/            # 洞察卡页组件（信封卡片/深挖面板/障碍破障）
+├── hooks/
+│   └── use-chat-flow.ts    # 对话状态机（useReducer）：答案推进/危机/产出/自动生成/持久化
 └── lib/
-    ├── types.ts            # 领域类型（Question/Answer/Insight/ChatMessage）
-    ├── questions.ts        # 六类追问题库 + 阈值（MIN_ANSWERS_TO_GENERATE=4）
+    ├── types.ts            # 领域类型（Question/Answer/Insight/ChatMessage/DeepIdeaCtx）
+    ├── questions.ts        # 八类追问题库 + 阈值（MIN_ANSWERS_TO_GENERATE=4）
     ├── safety.ts           # 心理危机检测与温和转介话术（安全红线）
     ├── insight.ts          # mock 洞察生成（inputs->Insight，后续可换真实模型）
-    └── storage.ts          # localStorage 会话读写（对话页 -> 洞察卡页）
+    └── session.ts          # 版本化会话存储（schema v2 + 旧存储迁移，localStorage）
 ```
 
 关键约定：
+- **数据流**：对话推进全部收敛在 `useChatFlow`（useReducer 状态机）；回答变化即 `saveSession` 持久化；洞察卡页 `loadSession` 读取 -> `/insight`；`clearSession` 重新开始。
 - **流程**：聊天收集 >= 4 类信息即可产出；回答内容存 localStorage 后跳转洞察卡页。
 - **接入真实模型**：替换 `src/lib/insight.ts` 的 `createInsightFromAnswers` 与 `src/lib/questions.ts` 题库即可，页面组件无需改动。
 - **安全红线**：`src/lib/safety.ts` 关键词命中即触发温和转介（12356 心理援助热线等），不做任何分析建议。
-- **视觉规范**：设计 Token 与风格约束见 `DESIGN.md`（冷暖色系 #E85D4A/#FFF4EE/#2D2A26/#C9A87C/#4A9E6F），改动 UI 前先读它。
+- **视觉规范**：深夜书房体系见 `DESIGN.md`（底色 #191310 / 暖白 #F6EDE1 / 珊瑚橙 #F0654A / 香槟金 #E8C08A / 柔和绿 #7DBD95），改动 UI 前先读它。洞察卡内页为浅纸深字（#F4E8D8 底），自成对比。

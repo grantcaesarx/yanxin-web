@@ -32,8 +32,8 @@ function ObstacleChip({
       className={cn(
         'rounded-full px-2.5 py-1 text-[12px] leading-none transition-all active:scale-95',
         tone === 'predicted'
-          ? 'border border-gold/40 bg-gold/10 text-gold-deep'
-          : 'border border-ink/10 bg-white/80 text-ink/70',
+          ? 'border border-gold/40 bg-gold/10 text-gold'
+          : 'border border-ink/15 bg-card text-ink/70',
         active && 'border-brand bg-brand/10 text-brand',
       )}
     >
@@ -66,7 +66,7 @@ export function ObstacleBlock({ idea }: { idea: DeepIdea }) {
   const resolved = sel ? resolveObstacle(idea, sel) : null;
 
   return (
-    <div className="mt-3 rounded-xl border border-gold/25 bg-gradient-to-b from-white/80 to-cream/70 p-3.5">
+    <div className="mt-3 rounded-xl border border-gold/25 bg-card p-3.5">
       {/* 主动预判：降低自我识别门槛 */}
       {!sel && (
         <div className="animate-fade-up">
@@ -122,7 +122,7 @@ export function ObstacleBlock({ idea }: { idea: DeepIdea }) {
                 if (e.key === 'Enter') submitCustom();
               }}
               placeholder="比如：怕做的方向赚不到钱…"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-ink/15 bg-white/90 px-3 text-[13px] text-ink outline-none placeholder:text-ink/35 focus:border-brand/60"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-ink/15 bg-card px-3 text-[13px] text-ink outline-none placeholder:text-ink/35 focus:border-brand/60"
               autoFocus
             />
             <button

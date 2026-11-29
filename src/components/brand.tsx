@@ -14,7 +14,7 @@ export function Brand({
     <span
       className={cn('inline-flex items-center gap-2', light && 'text-white', className)}
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-[0.7rem] bg-brand text-white shadow-[0_4px_12px_-4px_rgb(232_93_74/0.6)]">
+      <span className="grid size-8 shrink-0 place-items-center rounded-[0.7rem] bg-brand text-white shadow-[0_4px_12px_-4px_rgb(240_101_74/0.6)]">
         <Heart className="size-4.5" fill="currentColor" strokeWidth={0} />
       </span>
       <span className="text-lg font-semibold tracking-tight text-ink">

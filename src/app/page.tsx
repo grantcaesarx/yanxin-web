@@ -1,26 +1,27 @@
-import Link from 'next/link';
-import { ArrowRight, Compass, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
+import { Compass, DoorOpen, Feather, MessageCircle, ShieldCheck } from 'lucide-react';
 import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
+import { LightDoor } from '@/components/light-door';
+import { PortalEntry } from '@/components/portal-entry';
 
 const STEPS = [
   {
     index: '01',
-    icon: MessageCircle,
-    title: '讲出你的经历',
-    desc: '能力、经历、兴趣、时间……用你平常的话说一遍，不用整理，不用完美。',
+    icon: DoorOpen,
+    title: '推开门，坐下来',
+    desc: '把能力、经历、烦心事，还有你理想里的日子，用自己平常的话讲一遍——不用整理，不用完美。',
   },
   {
     index: '02',
-    icon: Sparkles,
-    title: '言心一点点追问',
-    desc: '每条问题都有选项可以点选，说不上来的也能自己写。6 步左右，不追到你把话说完。',
+    icon: MessageCircle,
+    title: '姐姐在灯下听你说完',
+    desc: '几道温柔的追问 + 一个理想锚点，一盏灯下，方向慢慢透出光来。',
   },
   {
     index: '03',
-    icon: Compass,
-    title: '拿到你的洞察卡',
-    desc: '3 个可以低成本验证的搞钱方向，加上这周就能做的第一步。',
+    icon: Feather,
+    title: '天亮时，带走那封信',
+    desc: '一张洞察卡、3 个方向、10+ 条行动灵感——今天就能迈出第一步。',
   },
 ];
 
@@ -31,22 +32,22 @@ export default function LandingPage() {
         {/* 顶栏 */}
         <header className="flex items-center justify-between">
           <Brand />
-          <span className="text-xs text-muted-foreground">本周就能落地</span>
+          <span className="text-xs text-muted-foreground">深夜书房 · 灯还亮着</span>
         </header>
 
         {/* Hero */}
-        <section className="pt-14 pb-12">
+        <section className="pt-12 pb-10">
           <div className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-card px-3 py-1.5 text-xs text-gold">
-            <Sparkles className="size-3.5" />
-            不画饼 · 只给这周能做的第一步
+            <Feather className="size-3.5" />
+            另一个你，正在门后等你
           </div>
 
-          <h1 className="text-[2.05rem] leading-[1.22] font-bold tracking-tight text-ink">
-            把你会的东西，
+          <h1 className="text-[2.05rem] leading-[1.2] font-bold tracking-tight text-ink">
+            这扇门后，
             <br />
-            变成这周就能做的
+            是已经开始
             <span className="relative text-brand">
-              第一步
+              行动的你
               <svg
                 aria-hidden
                 viewBox="0 0 120 10"
@@ -65,22 +66,19 @@ export default function LandingPage() {
           </h1>
 
           <p className="mt-5 text-[0.95rem] leading-7 text-muted-foreground">
-            「言心」像一位帮你梳理方向的姐姐：听你讲完经历，帮你把
-            <span className="font-medium text-ink">「不觉得是技能」的东西</span>
-            抖出来，变成有人愿意付费的方向。
+            夜深了，书房里那盏灯还亮着——是留给你的。
+            把现在的纠结、犹豫、想做又没做的事留在门外，
+            推开它，把「会的东西」变成
+            <span className="font-medium text-ink">真正动手的第一步</span>。
           </p>
 
-          <div className="mt-9 flex flex-col items-stretch gap-3">
-            <Link
-              href="/chat"
-              className="group inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-base font-semibold text-white shadow-[0_10px_24px_-8px_rgb(232_93_74/0.65)] transition active:scale-[0.98] hover:bg-brand-deep"
-            >
-              免费找到我的方向
-              <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <p className="text-center text-xs text-muted-foreground">
-              约 3 分钟 · 全程不需要注册
-            </p>
+          {/* 光之门 */}
+          <div className="mt-9">
+            <LightDoor />
+          </div>
+
+          <div className="mt-9">
+            <PortalEntry />
           </div>
         </section>
 
@@ -89,7 +87,7 @@ export default function LandingPage() {
           <div className="mb-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
             <h2 className="text-sm font-semibold tracking-wide text-ink/70">
-              怎么发生的
+              今晚会发生什么
             </h2>
             <span className="h-px flex-1 bg-border" />
           </div>
@@ -100,7 +98,7 @@ export default function LandingPage() {
               return (
                 <li
                   key={step.index}
-                  className="relative flex gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_6px_20px_-12px_rgb(201_168_124/0.5)]"
+                  className="relative flex gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-[0_6px_20px_-12px_rgb(0_0_0/0.5)]"
                 >
                   <span className="font-serif text-sm tracking-widest text-gold">
                     {step.index}
@@ -133,7 +131,8 @@ export default function LandingPage() {
               （24 小时），先照顾好自己。
             </p>
           </div>
-          <p className="mt-5 text-center text-[0.7rem] text-muted-foreground/80">
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-muted-foreground/80">
+            <Compass className="size-3" />
             © 2025 言心 yanxin · 温柔地陪你把路走顺
           </p>
         </section>

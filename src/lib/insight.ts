@@ -198,17 +198,21 @@ export function generateDirections(answers: Answer[]): Direction[] {
     { key: 'pivot', build: buildPivotDirection },
   ];
 
+  const ideal = getAnswer(answers, 'ideal');
+  const idealText = brief(ideal?.raw, 26) || '你理想里的生活';
+  const idealEcho = `这个方向，会带你一步步走近：「${idealText}」`;
+
   const picked: Direction[] = [];
   for (const { key, build } of builders) {
     const base = build(answers);
     if (base) {
-      picked.push({ ...base, deep: buildDeepIdeas(key, answers) });
+      picked.push({ ...base, idealEcho, deep: buildDeepIdeas(key, answers) });
       if (picked.length >= 3) break;
     }
   }
   while (picked.length < 3) {
     const base = fallbackDirection(picked.length, answers);
-    picked.push({ ...base, deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers) });
+    picked.push({ ...base, idealEcho, deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers) });
   }
   return picked;
 }
@@ -585,6 +589,7 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
   const time = getAnswer(answers, 'time');
   const goal = getAnswer(answers, 'goal');
   const frust = getAnswer(answers, 'frustration');
+  const ideal = getAnswer(answers, 'ideal');
 
   const ctx: DeepIdeaCtx = {
     cap: brief(cap?.raw, 10) || '你顺手的那件事',
@@ -594,6 +599,7 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
     time: brief(time?.raw, 12) || '可以安排的时间',
     goal: brief(goal?.raw, 12) || '想先跑起来',
     frust: brief(frust?.raw, 26) || '那件反复想起来的小事',
+    ideal: brief(ideal?.raw, 16) || '你理想里的日子',
   };
 
   return (DEEP_TEMPLATES[key] ?? []).map((t, i) => ({
@@ -720,6 +726,7 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   const time = getAnswer(answers, 'time');
   const goal = getAnswer(answers, 'goal');
   const frust = getAnswer(answers, 'frustration');
+  const ideal = getAnswer(answers, 'ideal');
 
   const capText = brief(cap?.raw, 30) || '一些你自己习以为常的技能';
   const expText = brief(exp?.raw, 30) || '做成了、也被看见过的事';
@@ -728,6 +735,7 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   const resourceText = brief(resource?.raw, 26) || '手头还没有特别的资源';
   const goalText = brief(goal?.raw, 20) || '找到方向';
   const frustText = brief(frust?.raw, 32) || '那件反复想起来、有点烦的小事';
+  const idealText = brief(ideal?.raw, 28) || '你理想里的生活';
 
   const directions = generateDirections(answers);
 
@@ -743,8 +751,11 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
       : '你还保留着自己的兴趣小火苗。别小看它，方向往往藏在「不需要坚持也愿意做」的事里。',
     `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`,
     frust
-      ? `最后，我记住了你说的「${frustText}」。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
+      ? `我记住了你说的「${frustText}」。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
       : '我不急着给你一个远大目标——这周，先把眼前的某个结，解开一点点就很好。',
+    ideal
+      ? `而往远处看，你理想里的日子是「${idealText}」。别觉得远——把「${capText}」做成一件能交付的小事，就是往那个方向推进了一天。`
+      : '至于未来长什么样，你可能还没完全想清楚——没关系，从一件能交付的小事开始，方向会边走边亮。',
   ];
 
   const theme = goal
@@ -754,19 +765,32 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   return {
     theme,
     aboutYou,
+    twoYou: {
+      now: [
+        `还卡在「${frustText}」这件事上，反复想、反复放不下`,
+        '想法攒了不少，落地的很少，日子好像被什么轻轻困住了',
+        '你其实知道，你不该只是现在这个样子',
+      ],
+      future: [
+        `已经把「${capText}」做成了第一件能交付给别人看的小东西`,
+        '每周都收到一条真实反馈——哪怕只是一句「有用」',
+        `离「${idealText}」这样的日子，真的近了一个台阶`,
+      ],
+    },
     directions,
     firstStep: {
       action: directions[0]
         ? `从三个方向里挑一个你最有感觉的「${brief(directions[0].title, 18)}」，把它配套的验证动作定为本周目标：${directions[0].verification}`
         : '挑一个最有感觉的方向，从它的「低成本验证」动作开始。',
       time: `按你说的「${timeText}」来排：周一到周四每天 30 分钟推进，周末 1 小时复盘数据与真实反馈。`,
-      note: `你希望「${goalText}」——而这周最真实的标准，是让「${frustText}」这件事往前推进哪怕一步。有人回应、还是想明白了，都算成功。`,
+      note: `你希望「${goalText}」，也向往「${idealText}」——而这周最真实的标准，是让「${frustText}」这件事往前推进哪怕一步。有人回应、还是离理想近了一点，都算成功。`,
     },
     whyThese: [
       `三个方向都从你「说起话来眼睛会亮」的那部分出发：你提到「${interestText}」——不用你现学一门新技能。`,
       `它们都自带一个能直接做的「低成本验证」动作：不囤货、不押注，这周就能拿到真实反馈。`,
       `你提到资源上「${resourceText}」——所以三个方向都以「你手里已有的东西」为起点，几乎不需要额外启动资金。`,
       `每一个方向里，都有一步是直接冲着「${frustText}」这个你最在意的场景去的——建议不是套话，是贴着你的日子长出来的。`,
+      `第三个轴，是「${idealText}」：这些方向不是随便赚点钱，是替你把日子往想要的方向推。`,
     ],
     createdAt: Date.now(),
   };

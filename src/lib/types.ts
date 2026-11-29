@@ -7,7 +7,8 @@ export type CategoryId =
   | 'interest' // 兴趣
   | 'time' // 时间投入
   | 'goal' // 目标
-  | 'frustration'; // 自述烦恼场景
+  | 'frustration' // 自述烦恼场景
+  | 'ideal'; // 理想锚定
 
 export interface QuestionOption {
   /** 选项主文案 */
@@ -58,6 +59,7 @@ export interface DeepIdeaCtx extends Record<string, string> {
   interest: string;
   time: string;
   goal: string;
+  ideal: string;
 }
 
 /** 「继续深入」里的单条行动灵感 */
@@ -85,6 +87,8 @@ export interface Direction {
   verification: string;
   /** 继续深入：10+ 条贴合用户处境的行动灵感 */
   deep: DeepIdea[];
+  /** 呼应理想生活的一句话（平行世界锚点） */
+  idealEcho?: string;
 }
 
 /** 对话页消息（渲染层模型） */
@@ -102,6 +106,13 @@ export interface Insight {
   theme: string;
   /** 关于你：温柔准确的理解摘要（多段） */
   aboutYou: string[];
+  /** 「现在的你 vs 门后的你」对比（平行世界叙事） */
+  twoYou: {
+    /** 现在的你：卡在烦恼与犹豫里 */
+    now: string[];
+    /** 门后的你：迈出第一步后的样子 */
+    future: string[];
+  };
   /** 3 个搞钱方向 */
   directions: Direction[];
   /** 这周能做的第一步 */

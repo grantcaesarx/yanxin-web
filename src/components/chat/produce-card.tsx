@@ -25,7 +25,7 @@ export function ProduceCard({
           type="button"
           onClick={onGenerate}
           disabled={generating}
-          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgb(232_93_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-70"
+          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgb(240_101_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98] disabled:opacity-70"
         >
           {generating ? (
             <>

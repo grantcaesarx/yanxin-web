@@ -29,7 +29,7 @@ export function AiAvatar({
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-[#f09277] text-white shadow-[0_4px_14px_-4px_rgb(232_93_74/0.55)]',
+        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-[#f09277] text-white shadow-[0_4px_14px_-4px_rgb(240_101_74/0.55)]',
         sizeCls,
         className
       )}

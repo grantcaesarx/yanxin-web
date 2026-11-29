@@ -43,15 +43,15 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  /* yanxin 品牌色 */
-  --color-brand: #e85d4a;
-  --color-brand-deep: #d94c38;
-  --color-cream: #fff4ee;
-  --color-ink: #2d2a26;
-  --color-gold: #c9a87c;
-  --color-gold-deep: #a5835c;
-  --color-moss: #4a9e6f;
-
+  /* yanxin 品牌色 —— 深夜书房体系 */
+  --color-brand: #f0654a;
+  --color-brand-deep: #d8523a;
+  --color-cream: #191310; /* 深夜书房底色（墨棕夜） */
+  --color-ink: #f6ede1; /* 黎明暖白正文，深底浅字 */
+  --color-gold: #e8c08a; /* 香槟金：台灯/火漆/点缀 */
+  --color-gold-deep: #c79a63;
+  --color-moss: #7dbd95; /* 柔和绿（深底提亮） */
+  --color-lamp: #ffb066; /* 灯芯暖橙，用于光晕与高光 */
   --font-sans:
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
@@ -66,66 +66,58 @@
 
 :root {
   --radius: 0.875rem;
-  --background: #fff4ee;
-  --foreground: #2d2a26;
-  --card: #fffcf9;
-  --card-foreground: #2d2a26;
-  --popover: #fffcf9;
-  --popover-foreground: #2d2a26;
-  --primary: #e85d4a;
-  --primary-foreground: #ffffff;
-  --secondary: #f8e4d8;
-  --secondary-foreground: #2d2a26;
-  --muted: #f7eee7;
-  --muted-foreground: #8a7d72;
-  --accent: #f8e4d8;
-  --accent-foreground: #2d2a26;
-  --destructive: #c94b3a;
-  --border: #ead9cc;
-  --input: #e6d5c8;
-  --ring: #e85d4a;
-  --chart-1: #e85d4a;
-  --chart-2: #c9a87c;
-  --chart-3: #4a9e6f;
-  --chart-4: #d9b8a0;
-  --chart-5: #8a7d72;
-  --sidebar: #fffcf9;
-  --sidebar-foreground: #2d2a26;
-  --sidebar-primary: #e85d4a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f8e4d8;
-  --sidebar-accent-foreground: #2d2a26;
-  --sidebar-border: #ead9cc;
-  --sidebar-ring: #e85d4a;
+  --background: #191310;
+  --foreground: #f6ede1;
+  --card: #221a14;
+  --card-foreground: #f6ede1;
+  --popover: #221a14;
+  --popover-foreground: #f6ede1;
+  --primary: #f0654a;
+  --primary-foreground: #fff7f2;
+  --secondary: #2e241c;
+  --secondary-foreground: #f6ede1;
+  --muted: #2a211a;
+  --muted-foreground: #b7a18c;
+  --accent: #2e241c;
+  --accent-foreground: #f6ede1;
+  --destructive: #e04b3a;
+  --border: #3a2d22;
+  --input: #3a2d22;
+  --ring: #f0654a;
+  --chart-1: #f0654a;
+  --chart-2: #e8c08a;
+  --chart-3: #7dbd95;
+  --chart-4: #b7875c;
+  --chart-5: #b7a18c;
+  --sidebar: #1f1813;
+  --sidebar-foreground: #f6ede1;
+  --sidebar-primary: #f0654a;
+  --sidebar-primary-foreground: #fff7f2;
+  --sidebar-accent: #2e241c;
+  --sidebar-accent-foreground: #f6ede1;
+  --sidebar-border: #3a2d22;
+  --sidebar-ring: #f0654a;
 }
 
 .dark {
-  --background: oklch(0.205 0.03 40);
-  --foreground: oklch(0.955 0.02 80);
-  --card: oklch(0.245 0.03 40);
-  --card-foreground: oklch(0.955 0.02 80);
-  --popover: oklch(0.245 0.03 40);
-  --popover-foreground: oklch(0.955 0.02 80);
-  --primary: oklch(0.75 0.14 28);
-  --primary-foreground: oklch(0.16 0.02 30);
-  --secondary: oklch(0.32 0.03 40);
-  --secondary-foreground: oklch(0.955 0.02 80);
-  --muted: oklch(0.3 0.03 40);
-  --muted-foreground: oklch(0.72 0.02 60);
-  --accent: oklch(0.33 0.04 35);
-  --accent-foreground: oklch(0.955 0.02 80);
-  --destructive: oklch(0.7 0.14 25);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.75 0.14 28);
-  --sidebar: oklch(0.245 0.03 40);
-  --sidebar-foreground: oklch(0.955 0.02 80);
-  --sidebar-primary: oklch(0.75 0.14 28);
-  --sidebar-primary-foreground: oklch(0.16 0.02 30);
-  --sidebar-accent: oklch(0.33 0.04 35);
-  --sidebar-accent-foreground: oklch(0.955 0.02 80);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.75 0.14 28);
+  --background: #191310;
+  --foreground: #f6ede1;
+  --card: #221a14;
+  --card-foreground: #f6ede1;
+  --popover: #221a14;
+  --popover-foreground: #f6ede1;
+  --primary: #f0654a;
+  --primary-foreground: #fff7f2;
+  --secondary: #2e241c;
+  --secondary-foreground: #f6ede1;
+  --muted: #2a211a;
+  --muted-foreground: #b7a18c;
+  --accent: #2e241c;
+  --accent-foreground: #f6ede1;
+  --destructive: #e04b3a;
+  --border: #3a2d22;
+  --input: #3a2d22;
+  --ring: #f0654a;
 }
 
 html {
@@ -141,11 +133,11 @@ body {
 }
 
 ::selection {
-  background: rgb(232 93 74 / 26%);
-  color: #2d2a26;
+  background: rgb(240 101 74 / 30%);
+  color: #fff7f2;
 }
 
-/* ---------- yanxin 动效 ---------- */
+/* ---------- 深夜书房 · 动效 ---------- */
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -173,10 +165,10 @@ body {
 @keyframes soft-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(232 93 74 / 18%);
+    box-shadow: 0 0 0 0 rgb(240 101 74 / 22%);
   }
   50% {
-    box-shadow: 0 0 0 14px rgb(232 93 74 / 0%);
+    box-shadow: 0 0 0 14px rgb(240 101 74 / 0%);
   }
 }
 
@@ -200,7 +192,72 @@ body {
   animation-delay: 0.3s;
 }
 
-/* ---------- 生成过渡态：笔迹描边 ---------- */
+/* ---------- 台灯呼吸：对话页氛围光 ---------- */
+@keyframes lamp-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.lamp-glow {
+  animation: lamp-breathe 3.2s ease-in-out infinite;
+}
+
+/* ---------- 门缝里的光（落地页） ---------- */
+@keyframes door-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.door-slit {
+  animation: door-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes particle-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-150px) scale(0.55);
+    opacity: 0;
+  }
+}
+
+.gate-particle {
+  animation: particle-rise 2.6s linear infinite;
+}
+
+@keyframes typing-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.gate-dot {
+  animation: typing-dot-bounce 1.3s ease-in-out infinite;
+}
+
+/* ---------- 生成过渡：笔迹描边 ---------- */
 @keyframes pen-draw {
   0% {
     stroke-dashoffset: 100;
@@ -220,6 +277,22 @@ body {
   animation: pen-draw 2.6s linear infinite;
 }
 
+/* ---------- 信封展开（洞察卡页） ---------- */
+@keyframes envelope-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-envelope-in {
+  animation: envelope-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* ---------- 深挖面板：底部滑入 ---------- */
 @keyframes sheet-in {
   from {
@@ -236,7 +309,7 @@ body {
   animation: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* 细腻纸纹：极淡噪点，增强纸感 */
+/* 细腻质感：深底上极淡暖点，像夜里的微尘/纸面纤维 */
 .paper-noise {
   position: relative;
 }
@@ -246,18 +319,18 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.35;
+  opacity: 0.5;
   background-image: radial-gradient(
-    rgb(201 168 124 / 7%) 1px,
+    rgb(232 192 138 / 14%) 1px,
     transparent 1px
   );
-  background-size: 14px 14px;
+  background-size: 18px 18px;
 }
 
 /* 隐藏滚动条但保留滚动能力（消息区） */
 .scroll-slim {
   scrollbar-width: thin;
-  scrollbar-color: rgb(201 168 124 / 40%) transparent;
+  scrollbar-color: rgb(232 192 138 / 30%) transparent;
 }
 
 .scroll-slim::-webkit-scrollbar {
@@ -265,6 +338,6 @@ body {
 }
 
 .scroll-slim::-webkit-scrollbar-thumb {
-  background: rgb(201 168 124 / 40%);
+  background: rgb(232 192 138 / 30%);
   border-radius: 999px;
 }
