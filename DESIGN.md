@@ -4,26 +4,26 @@
 > 遮住产品名，也能认出：这是一场"在深夜被认真倾听，在黎明拿到可行动建议"的体验。不是求职工具、不是知识付费、不是科技产品。
 
 ## 主题体系（双主题，同一套组件换肤）
-产品内置两套完整 Design Tokens，通过 `html[data-theme]` 切换（`deep` 默认 / `cream`），**同一套页面组件**按变量换肤，不维护两套组件：
+产品内置两套完整 Design Tokens，通过 `html[data-theme]` 切换（`cream` 默认 / `deep` 可切），**同一套页面组件**按变量换肤，不维护两套组件：
 
-| 维度 | 深夜书房 `deep`（默认） | 米白温柔咖啡馆 `cream` |
+| 维度 | 米白温柔咖啡馆 `cream`（默认） | 深夜书房 `deep` |
 |------|------------------------|------------------------|
-| 核心情绪 | 深夜书房的仪式感：台灯、被倾听、黎明前的信 | 咖啡馆的明亮温暖：晨光、热拿铁、写在便签上的方向 |
-| 背景 `cream` | 墨棕夜 `#191310` | 米白 `#FFF4EE` |
-| 卡片 `card` | 暖褐 `#221A14` | 纯白 `#FFFFFF` |
-| 正文 `ink` | 黎明暖白 `#F6EDE1` | 暖深灰 `#2D2A26` |
-| 次文 `muted-foreground` | 暖茶灰 `#B7A18C` | 暖咖灰 `#8A7668` |
-| 主色 `brand` | 台灯珊瑚 `#F0654A` | 暖珊瑚橙 `#E85D4A` |
-| 点缀 `gold` | 香槟金 `#E8C08A` | 奶茶金 `#C9A87C` |
-| 正向 `moss` | 黎明绿 `#7DBD95` | 柔和绿 `#4A9E6F` |
-| 灯芯 `lamp` | 暖橙 `#FFB066` | 暖阳橘 `#F2A05C` |
-| 描边 `border` | 琥珀褐 `#3A2D22` | 暖咖 `#ECD9C8` |
-| 装饰逻辑 | 金色粒子 / 火漆信封 / 门缝灯光 | 暖阳粒子（`lamp-soft` 亮橘）/ 纸质信封 / 门缝暖阳 |
-| 浏览器主题色 | `#191310` | `#FFF4EE` |
+| 核心情绪 | 咖啡馆的明亮温暖：晨光、热拿铁、写在便签上的方向 | 深夜书房的仪式感：台灯、被倾听、黎明前的信 |
+| 背景 `cream` | 米白 `#FFF4EE` | 墨棕夜 `#191310` |
+| 卡片 `card` | 纯白 `#FFFFFF` | 暖褐 `#221A14` |
+| 正文 `ink` | 暖深灰 `#2D2A26` | 黎明暖白 `#F6EDE1` |
+| 次文 `muted-foreground` | 暖咖灰 `#8A7668` | 暖茶灰 `#B7A18C` |
+| 主色 `brand` | 暖珊瑚橙 `#E85D4A` | 台灯珊瑚 `#F0654A` |
+| 点缀 `gold` | 奶茶金 `#C9A87C` | 香槟金 `#E8C08A` |
+| 正向 `moss` | 柔和绿 `#4A9E6F` | 黎明绿 `#7DBD95` |
+| 灯芯 `lamp` | 暖阳橘 `#F2A05C` | 暖橙 `#FFB066` |
+| 描边 `border` | 暖咖 `#ECD9C8` | 琥珀褐 `#3A2D22` |
+| 装饰逻辑 | 暖阳粒子（`lamp-soft` 亮橘）/ 纸质信封 / 门缝暖阳 | 金色粒子 / 火漆信封 / 门缝灯光 |
+| 浏览器主题色 | `#FFF4EE` | `#191310` |
 
 - **切换实现**：`components/theme-toggle.tsx`（Client）固定悬浮于 Shell 右上角（`fixed top-3 right-3 z-40`，size-9 圆形，不遮挡内容）；点击后写 `localStorage['yanxin:theme']` 并切 `html[data-theme]`，同时挂 `.theme-switching`（0.5s 过渡）再移除。
-- **首屏防闪**：`app/layout.tsx` 内联 `themeInitScript` 在 React 水合前即设好 `data-theme` 与 `theme-color` meta，默认 `deep`，读取 localStorage 保持上次选择。
-- **信纸内页**（`env-page` / `env-card` / `env-gold` / `env-dim` / `moss-deep`）：信封拆开后的"纸"是浅纸深字，**两主题始终成立**——深夜版是烘托烛火的米纸，咖啡馆版是更亮的白纸。
+- **首屏防闪**：`app/layout.tsx` 内联 `themeInitScript` 在 React 水合前即设好 `data-theme` 与 `theme-color` meta，默认 `cream`（SSR 静态输出 `data-theme="cream"`），读取 localStorage 保持上次选择。
+- **信纸内页**（`env-page` / `env-card` / `env-gold` / `env-dim` / `moss-deep`）：信封拆开后的"纸"是浅纸深字，**两主题始终成立**——咖啡馆版是更亮的白纸，深夜版是烘托烛火的米纸。
 - **适配规则**：深色的仪式装饰（粒子、火漆、光晕）在浅色版换成"暖阳/纸质信封"同构元素，色值见 globals.css `[data-theme='cream']` 块；渲染逻辑不分支，仅换 token。禁止在 `cream` 下出现深棕大底色块（除火漆外的纯色卡），禁止在 `deep` 下出现纯白卡片。
 
 ## 气质与意象

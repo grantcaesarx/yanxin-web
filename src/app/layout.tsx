@@ -33,13 +33,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#191310',
+  themeColor: '#fff4ee',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
 };
 
-const themeInitScript = `(function(){try{var k='yanxin:theme';var t=localStorage.getItem(k);var theme=(t==='cream')?'cream':'deep';var root=document.documentElement;root.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]');if(meta){var colors={deep:'#191310',cream:'#fff4ee'};meta.setAttribute('content',colors[theme]||'#191310');}}catch(e){document.documentElement.dataset.theme='deep';}})();`;
+const themeInitScript = `(function(){try{var k='yanxin:theme';var t=localStorage.getItem(k);var theme=(t==='deep')?'deep':'cream';var root=document.documentElement;root.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]');if(meta){var colors={deep:'#191310',cream:'#fff4ee'};meta.setAttribute('content',colors[theme]||'#fff4ee');}}catch(e){document.documentElement.dataset.theme='cream';}})();`;
 
 export default function RootLayout({
   children,
@@ -47,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" data-theme="deep">
+    <html lang="zh-CN" data-theme="cream">
       {/* suppressHydrationWarning: 忽略 Grammarly 等浏览器扩展向 <body> 注入
           data-gr-ext-installed 等属性导致的水合属性不一致，避免 hydration 报错拦截页 */}
       <body suppressHydrationWarning className="antialiased paper-noise">

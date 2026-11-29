@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 export type YanxinTheme = 'deep' | 'cream';
 
 const THEME_KEY = 'yanxin:theme';
-const DEFAULT_THEME: YanxinTheme = 'deep';
+const DEFAULT_THEME: YanxinTheme = 'cream';
 
 /** 样式平滑过渡持续时长（与 globals.css .theme-switching 的 0.5s 对齐） */
 const TRANSITION_MS = 550;
@@ -27,7 +27,7 @@ function applyTheme(theme: YanxinTheme) {
 /**
  * 双主题切换：深色「深夜书房」/ 浅色「米白温柔咖啡馆」。
  * - 切换入口放 Shell 右上角（fixed），不遮挡内容。
- * - 首次进入默认深夜书房；用户选择写入 localStorage，下次保持。
+ * - 首次进入默认米白温柔咖啡馆；用户选择写入 localStorage，下次保持。
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<YanxinTheme>(DEFAULT_THEME);
@@ -37,7 +37,7 @@ export function ThemeToggle() {
     const stored = (() => {
       try {
         const raw = window.localStorage.getItem(THEME_KEY);
-        return raw === 'cream' ? 'cream' : DEFAULT_THEME;
+        return raw === 'cream' || raw === 'deep' ? raw : DEFAULT_THEME;
       } catch {
         return DEFAULT_THEME;
       }
@@ -92,4 +92,4 @@ export function ThemeToggle() {
 }
 
 /** 供 layout 内联脚本使用的主题初始化（防首屏闪烁） */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');var theme=(t==='cream')?'cream':'deep';var root=document.documentElement;root.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='${DEFAULT_THEME}';}})();`;
+export const themeInitScript = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');var theme=(t==='deep')?'deep':'cream';var root=document.documentElement;root.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='${DEFAULT_THEME}';}})();`;
