@@ -39,6 +39,27 @@ export interface Answer {
   raw: string;
 }
 
+/** 障碍类型：心理 / 现实 */
+export type ObstacleType = 'psych' | 'real';
+
+/** 可点选的执行障碍选项 */
+export interface ObstacleOption {
+  id: string;
+  label: string;
+  type: ObstacleType;
+}
+
+/** 单条灵感生成时的用户上下文（用于破障建议插值） */
+export interface DeepIdeaCtx extends Record<string, string> {
+  frust: string;
+  cap: string;
+  res: string;
+  exp: string;
+  interest: string;
+  time: string;
+  goal: string;
+}
+
 /** 「继续深入」里的单条行动灵感 */
 export interface DeepIdea {
   /** 灵感名称（简短行动句） */
@@ -47,6 +68,10 @@ export interface DeepIdea {
   how: string;
   /** 「为什么适合你」或「怎么开始第一步」 */
   hook: string;
+  /** 主动预判的障碍（心理 + 现实各一个，降低自我识别门槛） */
+  predicted: { psychId: string; realId: string };
+  /** 生成时的用户上下文，供「破障建议」引用真实处境 */
+  ctx: DeepIdeaCtx;
 }
 
 /** 洞察卡里的一个搞钱方向 */

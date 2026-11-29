@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ChevronDown, Sparkles } from 'lucide-react';
 import type { Direction } from '@/lib/types';
+import { ObstacleBlock } from './obstacle-block';
 
 /**
  * 「继续深入」深挖面板：全屏底部滑入，移动端优先。
@@ -79,6 +80,8 @@ export function DeepSheet({
                     <Sparkles className="mt-0.5 size-3.5 shrink-0" />
                     {idea.hook}
                   </p>
+                  {/* 障碍识别 + 破障 */}
+                  <ObstacleBlock idea={idea} />
                 </div>
               </div>
             </article>

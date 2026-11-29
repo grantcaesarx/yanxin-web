@@ -1,4 +1,12 @@
-import type { Answer, CategoryId, DeepIdea, Direction, Insight } from './types';
+import type {
+  Answer,
+  CategoryId,
+  DeepIdea,
+  DeepIdeaCtx,
+  Direction,
+  Insight,
+  ObstacleOption,
+} from './types';
 
 /**
  * MVP：基于用户回答做轻量关键词匹配，模板化拼接出洞察卡内容。
@@ -565,6 +573,10 @@ const DEEP_TEMPLATES: Record<DirectionKey, DeepTemplate[]> = {
   ],
 };
 
+/** 心理 & 现实障碍池：用于「主动预判」，按 idea 序号轮换，保证 10 条覆盖两类多样障碍 */
+const PSYCH_POOL = ['judged', 'shy', 'selfdoubt', 'procrastinate', 'fail', 'fear'];
+const REAL_POOL = ['notime', 'noexp', 'nomoney', 'nores', 'nomentor'];
+
 function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
   const cap = getAnswer(answers, 'capability');
   const res = getAnswer(answers, 'resource');
@@ -574,22 +586,128 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
   const goal = getAnswer(answers, 'goal');
   const frust = getAnswer(answers, 'frustration');
 
-  const vars: Record<string, string> = {
-    cap: brief(cap?.raw, 8) || '你顺手的那件事',
-    res: brief(res?.raw, 8) || '手头已有的东西',
-    exp: brief(exp?.raw, 10) || '你做成过的事',
-    interest: brief(interest?.raw, 8) || '你沉浸的小爱好',
-    time: brief(time?.raw, 10) || '可以安排的时间',
-    goal: brief(goal?.raw, 10) || '想先跑起来',
-    frust: brief(frust?.raw, 30) || '那件反复想起来的小事',
-    frust8: brief(frust?.raw, 12) || '那件小事',
+  const ctx: DeepIdeaCtx = {
+    cap: brief(cap?.raw, 10) || '你顺手的那件事',
+    res: brief(res?.raw, 10) || '手头已有的东西',
+    exp: brief(exp?.raw, 12) || '你做成过的事',
+    interest: brief(interest?.raw, 10) || '你沉浸的小爱好',
+    time: brief(time?.raw, 12) || '可以安排的时间',
+    goal: brief(goal?.raw, 12) || '想先跑起来',
+    frust: brief(frust?.raw, 26) || '那件反复想起来的小事',
   };
 
-  return (DEEP_TEMPLATES[key] ?? []).map((t) => ({
-    title: fillVars(t.title, vars),
-    how: fillVars(t.how, vars),
-    hook: fillVars(t.hook, vars),
+  return (DEEP_TEMPLATES[key] ?? []).map((t, i) => ({
+    title: fillVars(t.title, ctx),
+    how: fillVars(t.how, ctx),
+    hook: fillVars(t.hook, ctx),
+    predicted: {
+      psychId: PSYCH_POOL[i % PSYCH_POOL.length],
+      realId: REAL_POOL[i % REAL_POOL.length],
+    },
+    ctx,
   }));
+}
+
+/* 障碍识别 + 破障 --------------------------------------------------- */
+
+/** 全量可点选障碍（心理 6 类 + 现实 5 类） */
+export const OBSTACLES: ObstacleOption[] = [
+  { id: 'shy', label: '害羞', type: 'psych' },
+  { id: 'fear', label: '恐惧', type: 'psych' },
+  { id: 'judged', label: '怕被评价', type: 'psych' },
+  { id: 'fail', label: '怕失败', type: 'psych' },
+  { id: 'procrastinate', label: '拖延', type: 'psych' },
+  { id: 'selfdoubt', label: '自我怀疑', type: 'psych' },
+  { id: 'nores', label: '没资源', type: 'real' },
+  { id: 'nomentor', label: '没人脉', type: 'real' },
+  { id: 'notime', label: '没时间', type: 'real' },
+  { id: 'nomoney', label: '没钱', type: 'real' },
+  { id: 'noexp', label: '没经验', type: 'real' },
+];
+
+interface ObstacleTemplate {
+  advice: string;
+  miniStep: string;
+}
+
+const OBSTACLE_TEMPLATES: Record<string, ObstacleTemplate> = {
+  shy: {
+    advice:
+      '害羞怕的是「被看见」，不是「做不了」。把动作改成不露脸版本：不写真名、不拍脸、不发朋友圈——先在没人认识你的角落把第一步做出去。',
+    miniStep: '今天注册一个不写真名的新账号，只做「发出去」这一件事，10 分钟搞定。',
+  },
+  fear: {
+    advice:
+      '恐惧大多来自「想象失败的场面」。把最坏结果写在纸上，你大概率会发现它只是「多花半小时」而已。回到出发点：你只是想解决「{frust}」这件事，不是要赌上什么。',
+    miniStep: '花 5 分钟把最坏结果写出来，再把它划掉，然后开始做第一件小事。',
+  },
+  judged: {
+    advice:
+      '怕被评价，就选一个「几乎没有熟人」的场：新平台、小群、匿名信箱都行。第一次发布唯一的任务不是「做得好」，是「让一条真实反馈回来」。',
+    miniStep: '挑一个没有熟人的平台，把第一步发出去，只求 1 条真实反馈。',
+  },
+  fail: {
+    advice:
+      '把「成功」的定义换成「验证一次」：只要拿到一条真实回应，无论正负，这周都算赢。「{frust}」你已经想了很久，让它结束在「试过」上，比停在「想」上体面得多。',
+    miniStep: '给自己写下本周唯一标准：拿到 1 条真实反馈，而不是「做得好」。',
+  },
+  procrastinate: {
+    advice:
+      '拖延往往不是懒，是任务太大。把动作砍到 2 分钟能完成：打开、写第一句、发出。再借「{time}」定一个固定锚点，比如每晚 21:30 只做这一下。',
+    miniStep: '今晚设一个 2 分钟闹钟，只完成「打开 + 写第一句」，就收工。',
+  },
+  selfdoubt: {
+    advice:
+      '你怀疑「我行不行」，可你明明说过「{cap}」——那是你验证过的能力。别用感觉判自己，用最小实证：这周把动作做 1 次，只收集一条体外反馈，让数据替你说话。',
+    miniStep: '今天把你做过的一件事写成三句话，作为「我确实行」的证据存档。',
+  },
+  nores: {
+    advice:
+      '资源不够，就把规模砍到最小：不买课、不囤料、不组队。你手里有「{cap}」这块砖，第一步只需要它，不需要别的。',
+    miniStep: '清点一下身边已经在的东西，用它完成第一次尝试，一分钱不花。',
+  },
+  nomentor: {
+    advice:
+      '没人脉不是障碍，障碍是「还没把自己变成作品」。零人脉起步法：先做出一个能被看见的成果，人脉会反过来找你——从「{interest}」切入最容易。',
+    miniStep: '把第一步做成「带成果的一页」，先发给自己看，再发给一个陌生人。',
+  },
+  notime: {
+    advice:
+      '你说时间上「{time}」，那就别用「抽时间」的思维，用「粘动作」：把这一步粘在每天必做的事后面（比如睡前 10 分钟、通勤路上）。2 分钟起步都算数。',
+    miniStep: '把这一步挂到每天必做的动作后面，连做 3 天就算赢。',
+  },
+  nomoney: {
+    advice:
+      '没钱反而安全：这个方向从第 0 天就是零成本版本。验证从来不需要花钱，只需要「有人回应」。',
+    miniStep: '今天只做零成本动作：把第一版做出来，不花一分钱，就发出去。',
+  },
+  noexp: {
+    advice:
+      '没经验 ≠ 没素材。你刚说的「{cap}」「{exp}」就是经验，只是还没被整理。第一步不是学新东西，是把已有经历「翻译」成能交付的样子。',
+    miniStep: '把你做过的 1 件事，改写成一段 3 行字，作为你的「经验档案」第一页。',
+  },
+  custom: {
+    advice:
+      '「{custom}」——把它写小一点：先找出这件事里「最小的那一个卡点」，一次只解一个，剩下的交给下一步。卡点一旦小于一个动作，它就不再是障碍了。',
+    miniStep: '用一句话把最大的障碍拆成最小的一个，写在手机备忘录里，今天就解它。',
+  },
+};
+
+/**
+ * 针对用户选中的障碍，返回一条具体可落地的破障建议。
+ * 自由输入障碍走 custom 模板；建议引用用户上下文（时间/能力/烦恼场景）让动作真正贴着他走。
+ */
+export function resolveObstacle(idea: DeepIdea, obstacle: ObstacleOption): { advice: string; miniStep: string } {
+  const tpl = OBSTACLE_TEMPLATES[obstacle.id] ?? OBSTACLE_TEMPLATES.custom;
+  const vars: Record<string, string> = {
+    ...idea.ctx,
+    idea: idea.title,
+    custom: brief(obstacle.label, 20),
+  };
+  return {
+    advice: fillVars(tpl.advice, vars),
+    miniStep: fillVars(tpl.miniStep, vars),
+  };
 }
 
 /** 完整洞察卡 -------------------------------------------------------- */
