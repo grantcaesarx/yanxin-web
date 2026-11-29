@@ -44,11 +44,11 @@ export function GenerateOverlay({ onDone }: { onDone: () => void }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#191310]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-background"
     >
-      {/* 深夜底色：书房深处 */}
+      {/* 底色（双主题：深夜书房=墨棕，咖啡馆=米白） */}
       <div className="absolute inset-0 bg-cream" />
-      {/* 台灯暖光：随阶段由书桌局部扩散到全屏 */}
+      {/* 台灯暖光 / 咖啡馆暖阳：随阶段由书桌局部扩散到全屏 */}
       <div
         aria-hidden
         className={cn(
@@ -64,10 +64,10 @@ export function GenerateOverlay({ onDone }: { onDone: () => void }) {
       <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-brand/15 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-gold/20 blur-3xl" />
 
-      {/* writing：深夜灯下写信 */}
+      {/* writing：灯下写信 / 窗边泡茶写信 */}
       <div
         className={cn(
-          'relative w-[272px] rounded-[1.5rem] border border-[#4a3a2c]/70 bg-card p-6 shadow-[0_28px_70px_-34px_rgb(0_0_0/0.7)] transition-all duration-700',
+          'relative w-[272px] rounded-[1.5rem] border border-line/70 bg-card p-6 shadow-[0_28px_70px_-34px_rgb(0_0_0/0.7)] transition-all duration-700',
           phase === 'writing' ? 'animate-fade-up opacity-100' : 'scale-[0.92] opacity-0'
         )}
       >
@@ -85,7 +85,7 @@ export function GenerateOverlay({ onDone }: { onDone: () => void }) {
             pathLength={100}
             className="pen-line"
           />
-          <circle r="3.5" fill="#f0654a">
+          <circle r="3.5" fill="var(--brand)">
             <animateMotion
               dur="2.6s"
               repeatCount="indefinite"
@@ -95,9 +95,9 @@ export function GenerateOverlay({ onDone }: { onDone: () => void }) {
         </svg>
         {/* 已经写下的那些字 */}
         <div className="space-y-2.5">
-          <div className="h-2 w-full rounded-full bg-[#3a2d22]" />
-          <div className="h-2 w-11/12 rounded-full bg-[#3a2d22]" />
-          <div className="h-2 w-3/4 rounded-full bg-[#3a2d22]" />
+          <div className="h-2 w-full rounded-full bg-ink-soft/50" />
+          <div className="h-2 w-11/12 rounded-full bg-ink-soft/50" />
+          <div className="h-2 w-3/4 rounded-full bg-ink-soft/50" />
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export function GenerateOverlay({ onDone }: { onDone: () => void }) {
       <div
         className={cn(
           'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full',
-          'bg-gradient-to-br from-[#ffd9a8] via-[#e8c08a] to-[#f0654a]/80 transition-all duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'bg-gradient-to-br from-door-slit-1 via-gold to-brand/80 transition-all duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
           phase === 'gate' ? 'size-[90vmax] opacity-70' : 'size-10 opacity-0'
         )}
       />

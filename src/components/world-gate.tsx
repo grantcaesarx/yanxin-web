@@ -39,22 +39,22 @@ export function WorldGate({
 
   return (
     <div className="fixed inset-0 z-[90] overflow-hidden" role="status" aria-live="assertive">
-      {/* 最底：书房深处（最终世界，深暖底） */}
-      <div className="absolute inset-0 bg-[#1a130e]" />
+      {/* 最底：书房深处（最终世界，双主题暖底：深色=深夜，浅色=咖啡馆） */}
+      <div className="absolute inset-0 bg-gate-night-1" />
 
-      {/* 门外夜色：随 phase 渐隐，露出书房 */}
+      {/* 门外夜色 / 门外浅阳：随 phase 渐隐，露出书房 */}
       <div
         className={cn(
-          'absolute inset-0 bg-[#0c0806] transition-opacity duration-[1100ms] ease-out',
+          'absolute inset-0 bg-gate-night-2 transition-opacity duration-[1100ms] ease-out',
           phase === 'in' ? 'opacity-100' : 'opacity-0'
         )}
       />
 
-      {/* 从门缝里的暖光：中心小 → 迅速扩散，柔和笼罩书房 */}
+      {/* 门缝里的暖光：中心小 → 迅速扩散，柔和笼罩书房 */}
       <div
         className={cn(
           'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full',
-          'bg-gradient-to-br from-[#ffe9c4] via-[#f0b37e] to-[#d8703f]',
+          'bg-gradient-to-br from-door-slit-1 via-door-slit-2 to-brand-deep',
           'transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
           phase === 'in' ? 'size-8 opacity-90' : 'size-[170vmax] opacity-[0.2]'
         )}
@@ -62,7 +62,7 @@ export function WorldGate({
       {/* 灯芯暖光：高亮中心，稳定存在 */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-[46%] left-1/2 size-[46vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffb066]/18 blur-2xl transition-opacity duration-1000"
+        className="pointer-events-none absolute top-[46%] left-1/2 size-[46vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lamp/18 blur-2xl transition-opacity duration-1000"
       />
 
       {/* 内容层：灯光中的文案与呼吸三点 */}
@@ -73,22 +73,22 @@ export function WorldGate({
           phase === 'hold' ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
-        <div className="rounded-full bg-[#221a14]/80 p-2 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.6)] ring-1 ring-[#e8c08a]/25 backdrop-blur-sm">
+        <div className="rounded-full bg-card/80 p-2 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.6)] ring-1 ring-gold/25 backdrop-blur-sm">
           <AiAvatar size="lg" withHalo />
         </div>
-        <p className="text-lg font-semibold tracking-tight text-[#f6ede1]">{label}</p>
-        <p className="text-sm text-[#b7a18c]">{sub}</p>
+        <p className="text-lg font-semibold tracking-tight text-ink">{label}</p>
+        <p className="text-sm text-muted-foreground">{sub}</p>
         <span className="mt-1 flex items-center gap-1.5" aria-hidden>
-          <span className="gate-dot size-1.5 rounded-full bg-[#e8c08a]" />
-          <span className="gate-dot size-1.5 rounded-full bg-[#e8c08a]" style={{ animationDelay: '0.15s' }} />
-          <span className="gate-dot size-1.5 rounded-full bg-[#e8c08a]" style={{ animationDelay: '0.3s' }} />
+          <span className="gate-dot size-1.5 rounded-full bg-gold" />
+          <span className="gate-dot size-1.5 rounded-full bg-gold" style={{ animationDelay: '0.15s' }} />
+          <span className="gate-dot size-1.5 rounded-full bg-gold" style={{ animationDelay: '0.3s' }} />
         </span>
       </div>
 
       {/* 尾声：整间书房亮起，铺满后触发跳转 */}
       <div
         className={cn(
-          'pointer-events-none absolute inset-0 bg-[#f3b37e] transition-opacity duration-300',
+          'pointer-events-none absolute inset-0 bg-lamp-soft transition-opacity duration-300',
           phase === 'out' ? 'opacity-[0.45]' : 'opacity-0'
         )}
       />

@@ -39,16 +39,20 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
+const themeInitScript = `(function(){try{var k='yanxin:theme';var t=localStorage.getItem(k);var theme=(t==='cream')?'cream':'deep';var root=document.documentElement;root.dataset.theme=theme;var meta=document.querySelector('meta[name="theme-color"]');if(meta){var colors={deep:'#191310',cream:'#fff4ee'};meta.setAttribute('content',colors[theme]||'#191310');}}catch(e){document.documentElement.dataset.theme='deep';}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" data-theme="deep">
       {/* suppressHydrationWarning: 忽略 Grammarly 等浏览器扩展向 <body> 注入
           data-gr-ext-installed 等属性导致的水合属性不一致，避免 hydration 报错拦截页 */}
       <body suppressHydrationWarning className="antialiased paper-noise">
+        {/* 主题初始化：body 开头的同步内联脚本，在 React 水合前就位 data-theme，避免首屏闪烁 */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {children}
       </body>
     </html>

@@ -43,15 +43,36 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  /* yanxin 品牌色 —— 深夜书房体系 */
-  --color-brand: #f0654a;
-  --color-brand-deep: #d8523a;
-  --color-cream: #191310; /* 深夜书房底色（墨棕夜） */
-  --color-ink: #f6ede1; /* 黎明暖白正文，深底浅字 */
-  --color-gold: #e8c08a; /* 香槟金：台灯/火漆/点缀 */
-  --color-gold-deep: #c79a63;
-  --color-moss: #7dbd95; /* 柔和绿（深底提亮） */
-  --color-lamp: #ffb066; /* 灯芯暖橙，用于光晕与高光 */
+  /* yanxin 品牌色（由 :root / [data-theme='cream'] 双主题驱动） */
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-cream: var(--cream); /* 全站背景 */
+  --color-ink: var(--ink); /* 正文主色 */
+  --color-gold: var(--gold); /* 点缀金：台灯/火漆/引用线 */
+  --color-gold-deep: var(--gold-deep);
+  --color-moss: var(--moss); /* 正向反馈绿 */
+  --color-lamp: var(--lamp); /* 灯芯暖橙：光晕/高光/粒子 */
+  --color-lamp-soft: var(--lamp-soft); /* 灯芯亮橙 */
+  --color-line: var(--line); /* 暖褐描边 */
+  --color-ink-soft: var(--ink-soft); /* 纸面墨色 */
+  --color-door-1: var(--door-1); /* 木门 */
+  --color-door-2: var(--door-2);
+  --color-door-3: var(--door-3);
+  --color-door-slit-1: var(--door-slit-1); /* 门缝光 */
+  --color-door-slit-2: var(--door-slit-2);
+  --color-door-slit-3: var(--door-slit-3);
+  --color-env-1: var(--env-1); /* 信封外皮 */
+  --color-env-2: var(--env-2);
+  --color-env-flap: var(--env-flap);
+  --color-env-seal: var(--env-seal); /* 火漆 */
+  --color-env-seal-deep: var(--env-seal-deep);
+  --color-env-page: var(--env-page); /* 信纸内页 */
+  --color-env-card: var(--env-card); /* 内页小卡（纸面略深一档） */
+  --color-env-gold: var(--env-gold); /* 内页金线/引用 */
+  --color-env-dim: var(--env-dim); /* 内页次级文字 */
+  --color-moss-deep: var(--moss-deep); /* 纸上绿叶文字 */
+  --color-gate-night-1: var(--gate-night-1); /* 转场暗幕 */
+  --color-gate-night-2: var(--gate-night-2);
   --font-sans:
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
@@ -64,8 +85,12 @@
     'Times New Roman', Times, serif;
 }
 
-:root {
+/* ============ 主题一（默认）：深夜书房（深色） ============ */
+:root,
+[data-theme='deep'] {
   --radius: 0.875rem;
+
+  /* shadcn 语义色 */
   --background: #191310;
   --foreground: #f6ede1;
   --card: #221a14;
@@ -97,27 +122,114 @@
   --sidebar-accent-foreground: #f6ede1;
   --sidebar-border: #3a2d22;
   --sidebar-ring: #f0654a;
+
+  /* yanxin 品牌 token */
+  --brand: #f0654a; /* 台灯珊瑚橙 */
+  --brand-deep: #d8523a;
+  --cream: #191310; /* 墨棕夜底 */
+  --ink: #f6ede1; /* 黎明暖白正文 */
+  --gold: #e8c08a; /* 香槟金 */
+  --gold-deep: #c79a63;
+  --moss: #7dbd95;
+  --lamp: #ffb066; /* 灯芯暖橙 */
+  --lamp-soft: #ffd9a8; /* 灯芯亮橙（粒子/高光） */
+
+  /* 装饰语义色（门/光/信封） */
+  --line: #4a3a2c; /* 克制的暖褐描边（门框/信封皮） */
+  --ink-soft: #3a2d22; /* 深褐墨（纸面上用） */
+  --door-1: #2b2118; /* 木门高光侧 */
+  --door-2: #241b13; /* 木门中间 */
+  --door-3: #1d1610; /* 木门暗部 */
+  --door-slit-1: #ffe9c4; /* 门缝最亮（月光/灯芯） */
+  --door-slit-2: #f8cd9a;
+  --door-slit-3: #f0a86e;
+  --env-1: #2a2017; /* 信封外皮高光 */
+  --env-2: #211913; /* 信封外皮 */
+  --env-flap: #31271d; /* 翻盖弧光 */
+  --env-seal: #f0654a; /* 火漆暖橙 */
+  --env-seal-deep: #c94f38;
+  --env-page: #f4e8d8; /* 信封内页纸（浅纸深字，两主题通用） */
+  --env-card: #efe0cb; /* 内页小卡（纸上略深一档） */
+  --env-gold: #b7875c; /* 内页金线/引文 */
+  --env-dim: #8a6f55; /* 内页次级文字 */
+  --moss-deep: #3f7a58; /* 纸上绿叶文字 */
+  --gate-night-1: #1a130e; /* 转场暗幕 */
+  --gate-night-2: #0c0806;
+  --meta-theme: #191310; /* 浏览器主题色 */
+
+  color-scheme: dark;
 }
 
-.dark {
-  --background: #191310;
-  --foreground: #f6ede1;
-  --card: #221a14;
-  --card-foreground: #f6ede1;
-  --popover: #221a14;
-  --popover-foreground: #f6ede1;
-  --primary: #f0654a;
-  --primary-foreground: #fff7f2;
-  --secondary: #2e241c;
-  --secondary-foreground: #f6ede1;
-  --muted: #2a211a;
-  --muted-foreground: #b7a18c;
-  --accent: #2e241c;
-  --accent-foreground: #f6ede1;
-  --destructive: #e04b3a;
-  --border: #3a2d22;
-  --input: #3a2d22;
-  --ring: #f0654a;
+/* ============ 主题二：米白温柔咖啡馆（浅色） ============ */
+[data-theme='cream'] {
+  /* shadcn 语义色 */
+  --background: #fff4ee;
+  --foreground: #2d2a26;
+  --card: #ffffff;
+  --card-foreground: #2d2a26;
+  --popover: #ffffff;
+  --popover-foreground: #2d2a26;
+  --primary: #e85d4a;
+  --primary-foreground: #ffffff;
+  --secondary: #f7e9de;
+  --secondary-foreground: #2d2a26;
+  --muted: #f4e6da;
+  --muted-foreground: #8a7668;
+  --accent: #f7e9de;
+  --accent-foreground: #2d2a26;
+  --destructive: #d9482f;
+  --border: #ecd9c8;
+  --input: #e2cdbb;
+  --ring: #e85d4a;
+  --chart-1: #e85d4a;
+  --chart-2: #c9a87c;
+  --chart-3: #4a9e6f;
+  --chart-4: #b7875c;
+  --chart-5: #8a7668;
+  --sidebar: #fff4ee;
+  --sidebar-foreground: #2d2a26;
+  --sidebar-primary: #e85d4a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f7e9de;
+  --sidebar-accent-foreground: #2d2a26;
+  --sidebar-border: #ecd9c8;
+  --sidebar-ring: #e85d4a;
+
+  /* yanxin 品牌 token（咖啡馆暖调） */
+  --brand: #e85d4a; /* 暖珊瑚橙 */
+  --brand-deep: #cf4433;
+  --cream: #fff4ee; /* 米白底 */
+  --ink: #2d2a26; /* 暖深灰正文 */
+  --gold: #c9a87c; /* 奶茶金 */
+  --gold-deep: #ab8657;
+  --moss: #4a9e6f; /* 柔和绿 */
+  --lamp: #f2a05c; /* 暖阳橘（光晕/高光） */
+  --lamp-soft: #ffc98e; /* 暖阳亮橘（粒子） */
+
+  /* 装饰语义色（浅色版：纸质信封 / 暖阳门） */
+  --line: #e3cdbc; /* 暖咖细描边 */
+  --ink-soft: #3a2d22; /* 纸面墨色沿用深褐（保持可读） */
+  --door-1: #f3e2cc; /* 暖阳木门高光侧 */
+  --door-2: #e9d1b2; /* 暖阳木门中间 */
+  --door-3: #d9bc97; /* 暖阳木门暗部 */
+  --door-slit-1: #ffefcf; /* 门缝暖阳 */
+  --door-slit-2: #ffd49b;
+  --door-slit-3: #f9ab64;
+  --env-1: #f8ecd9; /* 纸质信封外皮 */
+  --env-2: #efdcbf;
+  --env-flap: #fbedd8;
+  --env-seal: #c9a87c; /* 奶茶金火漆 */
+  --env-seal-deep: #ab8657;
+  --env-page: #fdf5e8; /* 信纸内页 */
+  --env-card: #f6ead6; /* 内页小卡 */
+  --env-gold: #b7875c; /* 内页金线/引文 */
+  --env-dim: #a08a6e; /* 内页次级文字 */
+  --moss-deep: #2f7a52; /* 纸上绿叶文字 */
+  --gate-night-1: #f7ecdd; /* 转场浅杏幕 */
+  --gate-night-2: #f2e0c8;
+  --meta-theme: #fff4ee; /* 浏览器主题色 */
+
+  color-scheme: light;
 }
 
 html {
@@ -137,7 +249,22 @@ body {
   color: #fff7f2;
 }
 
-/* ---------- 深夜书房 · 动效 ---------- */
+/* 主题切换时的平滑过渡（仅切换瞬间挂载，避免常驻全局 transition 干扰） */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition:
+    background-color 0.5s ease,
+    color 0.5s ease,
+    border-color 0.5s ease,
+    fill 0.5s ease,
+    stroke 0.5s ease,
+    box-shadow 0.5s ease,
+    opacity 0.5s ease !important;
+}
+
+/* ---------- 通用动效 ---------- */
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -309,7 +436,7 @@ body {
   animation: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* 细腻质感：深底上极淡暖点，像夜里的微尘/纸面纤维 */
+/* 细腻质感：极淡暖点，像纸面纤维（颜色跟随主题） */
 .paper-noise {
   position: relative;
 }
@@ -321,7 +448,7 @@ body {
   pointer-events: none;
   opacity: 0.5;
   background-image: radial-gradient(
-    rgb(232 192 138 / 14%) 1px,
+    color-mix(in srgb, var(--gold) 14%, transparent) 1px,
     transparent 1px
   );
   background-size: 18px 18px;
@@ -330,7 +457,7 @@ body {
 /* 隐藏滚动条但保留滚动能力（消息区） */
 .scroll-slim {
   scrollbar-width: thin;
-  scrollbar-color: rgb(232 192 138 / 30%) transparent;
+  scrollbar-color: color-mix(in srgb, var(--gold) 30%, transparent) transparent;
 }
 
 .scroll-slim::-webkit-scrollbar {
@@ -338,6 +465,6 @@ body {
 }
 
 .scroll-slim::-webkit-scrollbar-thumb {
-  background: rgb(232 192 138 / 30%);
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
   border-radius: 999px;
 }

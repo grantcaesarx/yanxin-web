@@ -71,26 +71,28 @@
 ```
 src/
 ├── app/
-│   ├── page.tsx            # 落地页（深夜书房的门 + 光之门 + 三步说明 + CTA）
-│   ├── chat/page.tsx       # 对话页（8 类信息追问 + 选项点选 + 进度 + 危机转介）
-│   └── insight/page.tsx    # 洞察卡页（黎明信封：五部分精品卡片 + 分享/重新开始）
+│   ├── layout.tsx           # 根布局：内联主题初始化脚本（防首屏闪）+ suppressHydrationWarning
+│   ├── page.tsx             # 落地页（书房的门/咖啡馆门 + 光之门 + 三步说明 + CTA）
+│   ├── chat/page.tsx        # 对话页（8 类信息追问 + 选项点选 + 进度 + 危机转介）
+│   └── insight/page.tsx     # 洞察卡页（黎明/晨光信封：五部分精品卡片 + 分享/重新开始）
 ├── components/
-│   ├── shell.tsx           # 移动端外壳（桌面居中卡片式，深夜光晕）
-│   ├── brand.tsx           # 品牌字标「言心 yanxin」
-│   ├── ai-avatar.tsx       # AI（姐姐）头像（size/withHalo）
-│   ├── light-door.tsx      # 落地页光之门（门缝涌光 + 粒子）
-│   ├── portal-entry.tsx    # 「推开这扇门」按钮 + WorldGate 转场触发
-│   ├── world-gate.tsx      # 世界切换转场仪式（门外夜色 → 书房灯光）
-│   ├── chat/               # 对话页子组件（消息流/选项面板/产出卡/危机卡/生成过渡）
-│   └── insight/            # 洞察卡页组件（信封卡片/深挖面板/障碍破障）
+│   ├── shell.tsx            # 移动端外壳（桌面居中卡片式，双主题氛围光晕；挂载 ThemeToggle）
+│   ├── theme-toggle.tsx     # 双主题切换（deep 深夜书房 / cream 米白咖啡馆，localStorage 记忆）
+│   ├── brand.tsx            # 品牌字标「言心 yanxin」
+│   ├── ai-avatar.tsx        # AI（姐姐）头像（size/withHalo）
+│   ├── light-door.tsx       # 落地页光之门（门缝涌光 + 粒子，色值随主题）
+│   ├── portal-entry.tsx     # 「推开这扇门」按钮 + WorldGate 转场触发
+│   ├── world-gate.tsx       # 世界切换转场仪式（门外夜色/浅阳 → 书房暖光）
+│   ├── chat/                # 对话页子组件（消息流/选项面板/产出卡/危机卡/生成过渡）
+│   └── insight/             # 洞察卡页组件（信封卡片/深挖面板/障碍破障）
 ├── hooks/
-│   └── use-chat-flow.ts    # 对话状态机（useReducer）：答案推进/危机/产出/自动生成/持久化
+│   └── use-chat-flow.ts     # 对话状态机（useReducer）：答案推进/危机/产出/自动生成/持久化
 └── lib/
-    ├── types.ts            # 领域类型（Question/Answer/Insight/ChatMessage/DeepIdeaCtx）
-    ├── questions.ts        # 八类追问题库 + 阈值（MIN_ANSWERS_TO_GENERATE=4）
-    ├── safety.ts           # 心理危机检测与温和转介话术（安全红线）
-    ├── insight.ts          # mock 洞察生成（inputs->Insight，后续可换真实模型）
-    └── session.ts          # 版本化会话存储（schema v2 + 旧存储迁移，localStorage）
+    ├── types.ts             # 领域类型（Question/Answer/Insight/ChatMessage/DeepIdeaCtx）
+    ├── questions.ts         # 八类追问题库 + 阈值（MIN_ANSWERS_TO_GENERATE=4）
+    ├── safety.ts            # 心理危机检测与温和转介话术（安全红线）
+    ├── insight.ts           # mock 洞察生成（inputs->Insight，后续可换真实模型）
+    └── session.ts           # 版本化会话存储（schema v2 + 旧存储迁移，localStorage）
 ```
 
 关键约定：
@@ -98,4 +100,5 @@ src/
 - **流程**：聊天收集 >= 4 类信息即可产出；回答内容存 localStorage 后跳转洞察卡页。
 - **接入真实模型**：替换 `src/lib/insight.ts` 的 `createInsightFromAnswers` 与 `src/lib/questions.ts` 题库即可，页面组件无需改动。
 - **安全红线**：`src/lib/safety.ts` 关键词命中即触发温和转介（12356 心理援助热线等），不做任何分析建议。
-- **视觉规范**：深夜书房体系见 `DESIGN.md`（底色 #191310 / 暖白 #F6EDE1 / 珊瑚橙 #F0654A / 香槟金 #E8C08A / 柔和绿 #7DBD95），改动 UI 前先读它。洞察卡内页为浅纸深字（#F4E8D8 底），自成对比。
+- **双主题规范（重要）**：全站同一套组件，靠 `html[data-theme]`（`deep` 深夜书房默认 / `cream` 米白咖啡馆）+ CSS 变量换肤，禁止维护两套组件、禁止在 JSX 里写死新色值（装饰色一律走 `globals.css` 两套 Token：`--brand/--cream/--ink/--gold/--moss/--lamp/--line/--ink-soft/--env-*/--door-*/--gate-*`）。新增 UI 依赖色必须先在两个主题块各补一个 Token 再引用。
+- **视觉规范**：双主题体系见 `DESIGN.md`。深夜版底色 #191310 / 暖白 #F6EDE1 / 珊瑚橙 #F0654A / 香槟金 #E8C08A / 柔和绿 #7DBD95；咖啡馆版底色 #FFF4EE / 深灰 #2D2A26 / 珊瑚橙 #E85D4A / 奶茶金 #C9A87C / 柔和绿 #4A9E6F。信封内页为浅纸深字（env-page），两主题始终成立。
