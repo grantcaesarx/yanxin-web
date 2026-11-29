@@ -46,7 +46,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body className="antialiased paper-noise">{children}</body>
+      {/* suppressHydrationWarning: 忽略 Grammarly 等浏览器扩展向 <body> 注入
+          data-gr-ext-installed 等属性导致的水合属性不一致，避免 hydration 报错拦截页 */}
+      <body suppressHydrationWarning className="antialiased paper-noise">
+        {children}
+      </body>
     </html>
   );
 }
