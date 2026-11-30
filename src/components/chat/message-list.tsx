@@ -66,7 +66,9 @@ export function MessageList({
                 <AiAvatar size="sm" withHalo />
                 <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-border/70 bg-card px-4 py-3.5">
                   <p className="text-[0.92rem] leading-6 text-ink">{msg.question.title}</p>
-                  <p className="mt-1.5 text-xs text-gold">{msg.question.why}</p>
+                  {msg.question.why ? (
+                    <p className="mt-1.5 text-xs text-gold">{msg.question.why}</p>
+                  ) : null}
                 </div>
               </div>
               {isActive ? (

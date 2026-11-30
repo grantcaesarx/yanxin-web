@@ -275,8 +275,8 @@ export function useChatFlow() {
         : remaining <= 0
           ? '都聊完啦'
           : answered.length >= MIN_ANSWERS_TO_GENERATE
-            ? '信息够了，随时可生成'
-            : `还差 ${remaining} 步`;
+            ? '够写了'
+            : `还剩 ${remaining} 题`;
   const progressPct = Math.min(100, Math.round((answered.length / TOTAL_STEPS) * 100));
 
   return {

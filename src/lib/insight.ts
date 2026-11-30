@@ -23,6 +23,21 @@ function hasAny(text: string, words: string[]): boolean {
   return words.some((w) => text.includes(w));
 }
 
+/**
+ * 用户没答这一类时的占位短语。占位短语不是她说过的话，
+ * 因此不允许出现在「」引用里（见 stripFallbackQuote）。
+ */
+const FB_OPEN = '\uE000';
+const FB_CLOSE = '\uE001';
+const fb = (text: string) => `${FB_OPEN}${text}${FB_CLOSE}`;
+
+/** 把「⟦占位短语⟧」的引号去掉：不是原话，就不做引用 */
+function stripFallbackQuote(text: string): string {
+  return text
+    .replace(/「\uE000([^」]*?)\uE001」/g, '$1')
+    .replace(/[\uE000\uE001]/g, '');
+}
+
 /** 截断原文生成"引用片段" */
 function brief(text: string | undefined, max = 24): string {
   if (!text) return '';
@@ -56,7 +71,7 @@ function buildContentDirection(answers: Answer[]): Omit<Direction, 'deep'> | nul
     logic:
       '内容方向不靠囤货、不靠启动资金，最稳妥的验证方式是用你已有的技能持续输出，让需求自己找上门。',
     verification:
-      '这周发布 3 条"你最擅长的事怎么做"的干货笔记（小红书/朋友圈均可），记录每条的数据，找出最有共鸣的那条。',
+      '今晚 30 分钟，写 1 条 300 字笔记「这件事我是怎么做的」，发到小红书；明晚看有没有人回，回一条就够。',
   };
 }
 
@@ -83,7 +98,7 @@ function buildServiceDirection(answers: Answer[]): Omit<Direction, 'deep'> | nul
     logic:
       '服务型副业起步最快：不需要产品、不需要库存，你卖的是"你已经验证过的结果"，定价从结果出发。',
     verification:
-      '写一条"我帮谁解决了什么问题、结果如何"的经验帖，公开接 1 个付费咨询名额（可以低门槛起步），把完整过程记录下来。',
+      '今晚 20 分钟，发一条「我帮谁解决了什么问题」到朋友圈，接 1 个低价名额；明晚看有没有人来问，来一个就够。',
   };
 }
 
@@ -101,7 +116,7 @@ function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | nu
     logic:
       '你的经验就是稀缺教材。教别人不需要你是行业专家，只需要你比对方多走半步，且讲得清楚。',
     verification:
-      '本周做一次 30 分钟的免费分享（朋友圈/小社群），讲"我从零做好这件事的 5 个关键步骤"，收集反馈后开一期付费小班。',
+      '今晚 30 分钟，在朋友圈或小群发一条「我从零做好这件事的 3 个关键步骤」，问一句「有人想听我讲 30 分钟吗」；明晚看有几个人举手。',
   };
 }
 
@@ -126,7 +141,7 @@ function buildMakingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null
     logic:
       '小而美的手作/精选类产品，验证成本极低：一次小批量、一个小摊位或一篇图文就能试出真需求。',
     verification:
-      '本周做出 1 个"最小样品"，发 1 条图文问朋友圈/社群"如果有人愿意付 XX 元，举手"，攒够 5 个真实意向再动手量产。',
+      '今晚 40 分钟，做出 1 个最小样品并拍 3 张照片，发到朋友圈问「这个要是卖，你会买吗」；明晚看有几个人说想买。',
   };
 }
 
@@ -146,7 +161,7 @@ function buildHookupDirection(answers: Answer[]): Omit<Direction, 'deep'> | null
     logic:
       '撮合生意的本质是信息差：你认识对的人、了解真实需求，就能把"两边都在找人"变成"你中间牵线"的现金流。',
     verification:
-      '本周列出 3 组"朋友 A 有需求、朋友 B 恰好能解决"的组合，主动撮合一次并收取合理介绍费（或事先谈好比例），把流程跑通。',
+      '今晚 20 分钟，在朋友圈发一句「最近在帮人对接，你需要什么、能提供什么，私信我」；明晚看有几个人私信你。',
   };
 }
 
@@ -167,14 +182,15 @@ function buildPivotDirection(answers: Answer[]): Omit<Direction, 'deep'> | null 
     ? hasAny(time.raw, ['更多', '自由', '2~3', '大半天'])
     : false;
   if (!wantsIncome && !hasBudget) return null;
-  const timeText = time ? brief(time.raw, 26) : '尽量挤出时间';
   return {
     title: '先跑一单「看得见进账」的小单子，建立正反馈',
-    quote: `你希望「${brief(goal.raw, 20)}」，而你说时间上「${timeText}」——那第一步就该是一笔能快速闭环的小生意。`,
+    quote: time
+      ? `你希望「${brief(goal.raw, 20)}」，而你说时间上「${brief(time.raw, 26)}」——那第一步就该是一笔能快速闭环的小生意。`
+      : `你希望「${brief(goal.raw, 20)}」——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔能快速闭环的小生意。`,
     logic:
       '对想先看到钱的你来说，方向正确不如"这个礼拜就有回音"重要。从小单起步，边做边校准，比憋大招更靠谱。',
     verification:
-      '本周在熟人圈发布 1 个"限量 3 单"的服务/商品（价格不超过心理预期），成交后立刻复盘报价与交付流程，下一周提价 20%。',
+      '今晚 30 分钟，在熟人圈发 1 个「限量 3 单」的小服务，价格写清楚；明晚看有没有人下单，来 1 单就够。',
   };
 }
 
@@ -199,29 +215,44 @@ export function generateDirections(answers: Answer[]): Direction[] {
   ];
 
   const ideal = getAnswer(answers, 'ideal');
-  const idealText = brief(ideal?.raw, 26) || '你理想里的生活';
+  const idealText = brief(ideal?.raw, 26) || fb('你理想里的生活');
   const idealEcho = `这个方向，会带你一步步走近：「${idealText}」`;
 
   const picked: Direction[] = [];
   for (const { key, build } of builders) {
     const base = build(answers);
     if (base) {
-      picked.push({ ...base, idealEcho, deep: buildDeepIdeas(key, answers) });
+      picked.push({
+        ...base,
+        // 同一句「会带你走近…」只在第 1 个方向下说一次，三处重复会读成模板
+        idealEcho: picked.length === 0 ? idealEcho : undefined,
+        deep: buildDeepIdeas(key, answers),
+      });
       if (picked.length >= 3) break;
     }
   }
   while (picked.length < 3) {
     const base = fallbackDirection(picked.length, answers);
-    picked.push({ ...base, idealEcho, deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers) });
+    picked.push({
+      ...base,
+      idealEcho: picked.length === 0 ? idealEcho : undefined,
+      deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers),
+    });
   }
-  return picked;
+  return picked.map((d) => ({
+    ...d,
+    quote: stripFallbackQuote(d.quote),
+    logic: stripFallbackQuote(d.logic),
+    verification: stripFallbackQuote(d.verification),
+    idealEcho: d.idealEcho ? stripFallbackQuote(d.idealEcho) : undefined,
+  }));
 }
 
 function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'deep'> {
   const cap = getAnswer(answers, 'capability');
   const exp = getAnswer(answers, 'experience');
   const anchor = cap ?? exp;
-  const baseQuote = anchor ? brief(anchor.raw, 26) : '你擅长的事';
+  const baseQuote = anchor ? brief(anchor.raw, 26) : fb('你擅长的事');
   const fallbacks: Omit<Direction, 'deep'>[] = [
     {
       title: '把「你擅长的小事」做成一个可被搜索到的招牌',
@@ -229,14 +260,14 @@ function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'd
       logic:
         '大多数人缺的不是能力，是"别人知道你行"。先把招牌立起来，需求才会找上门。',
       verification:
-        '本周写一条 30 字内的个人招牌（例如：帮上班族 1 小时做出 3 道家常菜），发到朋友圈并置顶，收集 5 条真实反馈。',
+        '今晚 20 分钟，写一条 30 字以内的招牌（帮谁、做什么、多久），发到朋友圈并置顶；明晚看有没有人来问。',
     },
     {
       title: '从「你最熟的人群」里，找到第一个付费对象',
       quote: `结合你刚才说的「${baseQuote}」，最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
       logic:
         '第一单往往来自熟人转介绍。与其海量曝光，不如精准服务好一个信任圈层，让口碑自己滚动。',
-      verification: '本周列出 10 个"最可能需要你帮助"的人，1 对 1 聊一次，问出他们真正的痛点。',
+      verification: '今晚 20 分钟，给 3 个最可能需要你帮忙的人各发一条消息，问一句「最近有什么卡住的」；明晚看谁回了你。',
     },
     {
       title: '用「一周小实验」代替长期规划，先跑通最小闭环',
@@ -244,7 +275,7 @@ function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'd
       logic:
         'MVP 阶段不需要完美方案，一个最小动作就能同时验证需求、报价和你的执行意愿。',
       verification:
-        '本周设定一个"周一发布、周日复盘"的小实验（发帖/摆摊/拉群都可以），以"是否有人愿意付费"为唯一成功标准。',
+        '今晚 20 分钟，定下这周唯一的动作：做 1 件事、发到 1 个地方；明晚看有没有人回应，有 1 条就算跑通。',
     },
   ];
   return fallbacks[index] ?? fallbacks[0];
@@ -592,20 +623,22 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
   const ideal = getAnswer(answers, 'ideal');
 
   const ctx: DeepIdeaCtx = {
-    cap: brief(cap?.raw, 10) || '你顺手的那件事',
-    res: brief(res?.raw, 10) || '手头已有的东西',
-    exp: brief(exp?.raw, 12) || '你做成过的事',
-    interest: brief(interest?.raw, 10) || '你沉浸的小爱好',
-    time: brief(time?.raw, 12) || '可以安排的时间',
-    goal: brief(goal?.raw, 12) || '想先跑起来',
-    frust: brief(frust?.raw, 26) || '那件反复想起来的小事',
-    ideal: brief(ideal?.raw, 16) || '你理想里的日子',
+    cap: brief(cap?.raw, 10) || fb('你顺手的那件事'),
+    res: brief(res?.raw, 10) || fb('手头已有的东西'),
+    exp: brief(exp?.raw, 12) || fb('你做成过的事'),
+    interest: brief(interest?.raw, 10) || fb('你沉浸的小爱好'),
+    time: brief(time?.raw, 12) || fb('可以安排的时间'),
+    goal: brief(goal?.raw, 12) || fb('想先跑起来'),
+    frust: brief(frust?.raw, 26) || fb('那件反复想起来的小事'),
+    // 深挖模板里用的是 {frust8}（8 = 第八类信息），与 {frust} 指向同一句话
+    frust8: brief(frust?.raw, 26) || fb('那件反复想起来的小事'),
+    ideal: brief(ideal?.raw, 16) || fb('你理想里的日子'),
   };
 
   return (DEEP_TEMPLATES[key] ?? []).map((t, i) => ({
-    title: fillVars(t.title, ctx),
-    how: fillVars(t.how, ctx),
-    hook: fillVars(t.hook, ctx),
+    title: stripFallbackQuote(fillVars(t.title, ctx)),
+    how: stripFallbackQuote(fillVars(t.how, ctx)),
+    hook: stripFallbackQuote(fillVars(t.hook, ctx)),
     predicted: {
       psychId: PSYCH_POOL[i % PSYCH_POOL.length],
       realId: REAL_POOL[i % REAL_POOL.length],
@@ -711,8 +744,8 @@ export function resolveObstacle(idea: DeepIdea, obstacle: ObstacleOption): { adv
     custom: brief(obstacle.label, 20),
   };
   return {
-    advice: fillVars(tpl.advice, vars),
-    miniStep: fillVars(tpl.miniStep, vars),
+    advice: stripFallbackQuote(fillVars(tpl.advice, vars)),
+    miniStep: stripFallbackQuote(fillVars(tpl.miniStep, vars)),
   };
 }
 
@@ -728,14 +761,14 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   const frust = getAnswer(answers, 'frustration');
   const ideal = getAnswer(answers, 'ideal');
 
-  const capText = brief(cap?.raw, 30) || '一些你自己习以为常的技能';
-  const expText = brief(exp?.raw, 30) || '做成了、也被看见过的事';
-  const interestText = brief(interest?.raw, 30) || '有自己沉浸的小世界';
-  const timeText = time?.raw || '可以安排的时间';
-  const resourceText = brief(resource?.raw, 26) || '手头还没有特别的资源';
-  const goalText = brief(goal?.raw, 20) || '找到方向';
-  const frustText = brief(frust?.raw, 32) || '那件反复想起来、有点烦的小事';
-  const idealText = brief(ideal?.raw, 28) || '你理想里的生活';
+  const capText = brief(cap?.raw, 30) || fb('一些你自己习以为常的技能');
+  const expText = brief(exp?.raw, 30) || fb('做成了、也被看见过的事');
+  const interestText = brief(interest?.raw, 30) || fb('有自己沉浸的小世界');
+  const timeText = time?.raw ? brief(time.raw, 26) : fb('可以安排的时间');
+  const resourceText = brief(resource?.raw, 26) || fb('手头还没有特别的资源');
+  const goalText = brief(goal?.raw, 20) || fb('找到方向');
+  const frustText = brief(frust?.raw, 32) || fb('那件反复想起来、有点烦的小事');
+  const idealText = brief(ideal?.raw, 28) || fb('你理想里的生活');
 
   const directions = generateDirections(answers);
 
@@ -749,7 +782,13 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
     interest
       ? `你还保留了「${interestText}」这样的兴趣。别小看它，方向往往就藏在「不坚持也愿意做」的事情里。`
       : '你还保留着自己的兴趣小火苗。别小看它，方向往往藏在「不需要坚持也愿意做」的事里。',
-    `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`,
+    time && resource
+      ? `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`
+      : time
+        ? `时间上你说「${timeText}」——所以我挑的方向都按这个时间量来排，不用你额外押上太多启动成本。`
+        : resource
+          ? `资源上「${resourceText}」——时间上你还没说，我先按每晚半小时给你排；方向尽量不用你额外押上启动成本。`
+          : '时间上你还没说，我先按每晚半小时给你排；方向也尽量不用你额外押上启动成本。',
     frust
       ? `我记住了你说的「${frustText}」。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
       : '我不急着给你一个远大目标——这周，先把眼前的某个结，解开一点点就很好。',
@@ -763,35 +802,36 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
     : '你其实离第一步很近';
 
   return {
-    theme,
-    aboutYou,
+    theme: stripFallbackQuote(theme),
+    aboutYou: aboutYou.map(stripFallbackQuote),
     twoYou: {
       now: [
         `还卡在「${frustText}」这件事上，反复想、反复放不下`,
         '想法攒了不少，落地的很少，日子好像被什么轻轻困住了',
         '你其实知道，你不该只是现在这个样子',
-      ],
+      ].map(stripFallbackQuote),
       future: [
         `已经把「${capText}」做成了第一件能交付给别人看的小东西`,
         '每周都收到一条真实反馈——哪怕只是一句「有用」',
         `离「${idealText}」这样的日子，真的近了一个台阶`,
-      ],
+      ].map(stripFallbackQuote),
     },
     directions,
     firstStep: {
+      // 不再让她「挑一个」：第 1 个方向替她挑好，直接给时间点 + 动作 + 发到哪 + 多久
       action: directions[0]
-        ? `从三个方向里挑一个你最有感觉的「${brief(directions[0].title, 18)}」，把它配套的验证动作定为本周目标：${directions[0].verification}`
-        : '挑一个最有感觉的方向，从它的「低成本验证」动作开始。',
-      time: `按你说的「${timeText}」来排：周一到周四每天 30 分钟推进，周末 1 小时复盘数据与真实反馈。`,
-      note: `你希望「${goalText}」，也向往「${idealText}」——而这周最真实的标准，是让「${frustText}」这件事往前推进哪怕一步。有人回应、还是离理想近了一点，都算成功。`,
+        ? `就从第 1 个方向开始：${directions[0].verification}`
+        : '今晚 20 分钟，把你最顺手的那件事写成 300 字，发到一个有人看的地方。',
+      time: '预计 30 分钟，一次做完。',
+      note: '有一条真实回应，就算这一步走成了。另外两个方向留在下面，随时可以换。',
     },
     whyThese: [
-      `三个方向都从你「说起话来眼睛会亮」的那部分出发：你提到「${interestText}」——不用你现学一门新技能。`,
-      `它们都自带一个能直接做的「低成本验证」动作：不囤货、不押注，这周就能拿到真实反馈。`,
-      `你提到资源上「${resourceText}」——所以三个方向都以「你手里已有的东西」为起点，几乎不需要额外启动资金。`,
-      `每一个方向里，都有一步是直接冲着「${frustText}」这个你最在意的场景去的——建议不是套话，是贴着你的日子长出来的。`,
-      `第三个轴，是「${idealText}」：这些方向不是随便赚点钱，是替你把日子往想要的方向推。`,
-    ],
+      '三个方向都从你手里已有的东西出发——不用你现学一门新技能。',
+      '每一个都自带一个今晚就能做完的动作：不囤货、不押注，这周就能拿到一条真实反馈。',
+      frust
+        ? `其中一个，直接冲着你说的「${frustText}」去——不是套话，是贴着你的日子长出来的。`
+        : '其中一个，直接冲着你这周最放不下的那件事去——不是套话，是贴着你的日子长出来的。',
+    ].map(stripFallbackQuote),
     createdAt: Date.now(),
   };
 }

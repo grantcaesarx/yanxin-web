@@ -235,7 +235,7 @@ export function InsightScreen() {
                 <SectionTag index="04" label="这周能做的第一步" icon={Target} />
                 <div className="mt-4 rounded-2xl border border-env-seal-deep/30 bg-env-seal-deep/[0.06] p-4">
                   <p className="font-serif text-lg font-semibold text-env-seal-deep">
-                    先完成 1 次「最小闭环」
+                    这周就做这一件
                   </p>
                   <p className="mt-2.5 text-[0.88rem] leading-6 text-ink-soft/90">
                     {insight.firstStep.action}

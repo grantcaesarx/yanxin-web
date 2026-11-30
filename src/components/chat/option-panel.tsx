@@ -54,10 +54,6 @@ export function OptionPanel({
           ))}
         </div>
 
-        <p className="text-[0.78rem] leading-5 text-muted-foreground">
-          用你自己的话讲讲最好，点上面的示例可以先起个头
-        </p>
-
         <div className="flex items-end gap-2">
           <input
             ref={inputRef}
@@ -120,7 +116,7 @@ export function OptionPanel({
           className="inline-flex items-center justify-center gap-1.5 self-start rounded-full px-3 py-1.5 text-[0.8rem] font-medium text-brand active:scale-[0.98] disabled:opacity-60"
         >
           <PenLine className="size-3.5" />
-          这些都不太贴切，我自己写一段
+          自己写
         </button>
       ) : (
         <div className="flex items-end gap-2">

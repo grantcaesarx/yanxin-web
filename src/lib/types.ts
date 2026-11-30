@@ -21,8 +21,8 @@ export interface Question {
   id: CategoryId;
   /** 追问主文案 */
   title: string;
-  /** 为什么问这条（给用户安心感） */
-  why: string;
+  /** 为什么问这条（仅烦恼/理想两题保留，其余不再向用户解释流程） */
+  why?: string;
   /** 可点选选项（freeTextPrimary 时作为示例引导） */
   options: QuestionOption[];
   /** 自由输入占位文案 */
