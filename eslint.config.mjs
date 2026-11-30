@@ -40,6 +40,30 @@ const eslintConfig = defineConfig([
       'no-restricted-syntax': ['error', ...nextConfigRestrictedSyntaxRules],
     },
   },
+  // 事件契约 §5 的结构防线：上报只能经 funnel.ts 的语义函数，
+  // 组件不得直接触达唯一出口或 sink，也不得引第三方分析 SDK。
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/events/**', 'src/components/telemetry/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/lib/events/sink', '@/lib/events/index'],
+              message:
+                '只允许经 src/lib/events/funnel.ts 的语义函数上报事件；组件不得直接触达出口或 sink。',
+            },
+            {
+              group: ['posthog-js', '@vercel/analytics', '@sentry/*', '*gtag*'],
+              message: 'v1 明确不接任何第三方分析 SDK。',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next (trailing slash prunes the whole

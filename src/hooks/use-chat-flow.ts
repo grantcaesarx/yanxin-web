@@ -1,16 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
-import type {
-  Answer,
-  CategoryId,
-  ChatMessage,
-  Question,
-  QuestionOption,
-} from '@/lib/types';
+import type { Answer, ChatMessage, Question, QuestionOption } from '@/lib/types';
+import type { InputMode } from '@/lib/events/types';
 import { QUESTIONS, TOTAL_STEPS, MIN_ANSWERS_TO_GENERATE } from '@/lib/questions';
 import { detectCrisis } from '@/lib/safety';
 import { loadSession, saveSession } from '@/lib/session';
+import {
+  trackAnswerSubmit,
+  trackChatView,
+  trackCrisis,
+  trackGenerateStart,
+} from '@/lib/events/funnel';
 
 /** 会话阶段：asking=对话中 / crisis=危机转介 / generating=生成中 */
 export type ChatPhase = 'asking' | 'crisis' | 'generating';
@@ -180,9 +181,12 @@ export function useChatFlow() {
 
   /** 从历史会话恢复（刷新后重进对话页） */
   useEffect(() => {
-    const s = loadSession();
-    if (s?.answers && s.answers.length > 0 && snapshotRef.current.answered.length === 0) {
-      dispatch({ type: 'restore', answers: s.answers });
+    const session = loadSession();
+    const restoredAnswers = session?.answers ?? [];
+    const restored = restoredAnswers.length > 0;
+    trackChatView(restored);
+    if (restored && snapshotRef.current.answered.length === 0) {
+      dispatch({ type: 'restore', answers: restoredAnswers });
     } else {
       boot();
     }
@@ -204,7 +208,7 @@ export function useChatFlow() {
 
   /** 处理一次回答（点选或自由输入） */
   const answer = useCallback(
-    (text: string, picked: string) => {
+    (text: string, picked: string, mode: InputMode) => {
       const snap = snapshotRef.current;
       if (snap.phase !== 'asking' || snap.answered.length >= TOTAL_STEPS) return;
 
@@ -215,10 +219,17 @@ export function useChatFlow() {
       const willProduce = !snap.produced && nextAnswered.length >= MIN_ANSWERS_TO_GENERATE;
 
       dispatch({ type: 'user-answer', answer: answerItem, text });
+      // 契约 §3 第 4 行：提交即发，不等 950ms 的 AI 回复
+      trackAnswerSubmit({
+        qIndex: idx,
+        answeredCount: nextAnswered.length,
+        inputMode: mode,
+      });
 
       later(() => {
         // 安全红线：危机信号 -> 温和转介，不再追问
         if (detectCrisis(text)) {
+          trackCrisis(idx);
           dispatch({ type: 'reveal', crisis: true });
           return;
         }
@@ -232,6 +243,7 @@ export function useChatFlow() {
           // 全部答完：收尾话术停留片刻，自动进入「生成中」过渡态
           later(() => {
             if (snapshotRef.current.phase === 'asking') {
+              trackGenerateStart('auto', snapshotRef.current.answered.length);
               dispatch({ type: 'generate' });
             }
           }, 1500);
@@ -242,16 +254,17 @@ export function useChatFlow() {
   );
 
   const onPick = useCallback(
-    (option: QuestionOption) => answer(option.label, option.label),
+    (option: QuestionOption) => answer(option.label, option.label, 'pick'),
     [answer],
   );
-  const onFreeText = useCallback((text: string) => answer(text, text), [answer]);
+  const onFreeText = useCallback((text: string) => answer(text, text, 'free_text'), [answer]);
 
   /** 生成洞察卡（mock，后续替换为真实模型调用） */
   const generate = useCallback(() => {
     const snap = snapshotRef.current;
     if (snap.phase === 'generating' || snap.phase === 'crisis') return;
     if (snap.answered.length < MIN_ANSWERS_TO_GENERATE) return;
+    trackGenerateStart('manual', snap.answered.length);
     dispatch({ type: 'generate' });
   }, []);
 

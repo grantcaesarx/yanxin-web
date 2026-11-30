@@ -19,6 +19,7 @@ import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
 import { DeepSheet } from '@/components/insight/deep-sheet';
 import { loadSession, clearSession } from '@/lib/session';
+import { trackInsightView } from '@/lib/events/funnel';
 import type { Direction, Insight } from '@/lib/types';
 
 function formatDate(ts: number) {
@@ -36,8 +37,11 @@ export function InsightScreen() {
 
   useEffect(() => {
     const session = loadSession();
-    setInsight(session?.insight ?? null);
+    const card = session?.insight ?? null;
+    setInsight(card);
     setLoaded(true);
+    // 契约 §3 第 6 行：只有真拿到卡才发；无卡的兜底分支不发
+    if (session?.insight) trackInsightView(session.answers.length);
   }, []);
 
   if (!loaded) {

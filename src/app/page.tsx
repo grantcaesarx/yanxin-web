@@ -3,6 +3,7 @@ import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
 import { LightDoor } from '@/components/light-door';
 import { PortalEntry } from '@/components/portal-entry';
+import { LandingBeacon } from '@/components/telemetry/landing-beacon';
 
 const STEPS = [
   {
@@ -28,6 +29,7 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <Shell>
+      <LandingBeacon />
       <div className="flex flex-1 flex-col px-6 pt-6 pb-8">
         {/* 顶栏 */}
         <header className="flex items-center justify-between">
