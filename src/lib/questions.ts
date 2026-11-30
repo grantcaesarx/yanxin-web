@@ -1,7 +1,7 @@
 import type { Question } from './types';
 
 /**
- * 言心的六类追问题库。
+ * 衍心的六类追问题库。
  * MVP 用 mock 题库跑通流程，后续接入真实模型时替换为 LLM 生成的追问即可。
  */
 export const QUESTIONS: Question[] = [

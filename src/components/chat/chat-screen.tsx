@@ -42,7 +42,7 @@ export function ChatScreen() {
             <div className="text-center">
               <p className="text-sm font-semibold text-ink">{progressText}</p>
               <p className="text-[0.68rem] text-muted-foreground">
-                言心 · 书房里的灯一直亮着
+                衍心 · 书房里的灯一直亮着
               </p>
             </div>
 

@@ -123,7 +123,7 @@ export default function LandingPage() {
           <div className="flex items-start gap-2.5 rounded-2xl bg-muted/70 p-3.5 text-xs leading-5 text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold" />
             <p>
-              言心提供的是方向梳理与思路启发，不替代专业职业咨询或心理、医疗建议。
+              衍心提供的是方向梳理与思路启发，不替代专业职业咨询或心理、医疗建议。
               如果此刻你正经历低谷、觉得自己撑不下去，请优先联系身边信任的人，或拨打
               <span className="font-semibold text-ink"> 全国心理援助热线 12356</span>
               （24 小时），先照顾好自己。
@@ -131,7 +131,7 @@ export default function LandingPage() {
           </div>
           <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-muted-foreground/80">
             <Compass className="size-3" />
-            © 2025 言心 yanxin · 温柔地陪你把路走顺
+            © 2025 衍心 yanxin · 温柔地陪你把路走顺
           </p>
         </section>
       </div>

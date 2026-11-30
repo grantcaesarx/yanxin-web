@@ -3,11 +3,11 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: '言心 yanxin | 把你会的东西，变成这周就能做的第一步',
-    template: '%s | 言心 yanxin',
+    default: '衍心 yanxin | 把你会的东西，变成这周就能做的第一步',
+    template: '%s | 衍心 yanxin',
   },
   description:
-    '言心帮你梳理自身能力、资源与经历，给出 3 个本周就能低成本验证的搞钱方向。不做鸡汤，只给这周能落地的第一步。',
+    '衍心帮你梳理自身能力、资源与经历，给出 3 个本周就能低成本验证的搞钱方向。不做鸡汤，只给这周能落地的第一步。',
   keywords: [
     '副业',
     '搞钱方向',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'yanxin' }],
   openGraph: {
-    title: '言心 yanxin | 把你会的东西，变成这周就能做的第一步',
+    title: '衍心 yanxin | 把你会的东西，变成这周就能做的第一步',
     description:
       '温和地帮你梳理经历与能力，拿到属于你的 3 个搞钱方向，以及这周就能做的第一步。',
     siteName: 'yanxin',

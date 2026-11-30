@@ -64,7 +64,7 @@
 - 模板默认预装核心组件库 `shadcn/ui`，位于`src/components/ui/`目录下
 - Next.js 项目**必须默认**采用 shadcn/ui 组件、风格和规范，**除非用户指定用其他的组件和规范。**
 
-## yanxin（言心）产品模块
+## yanxin（衍心）产品模块
 
 移动端优先的 AI 方向梳理 MVP，三路由单页应用，全站「深夜书房」深暖夜色视觉：
 
@@ -78,7 +78,7 @@ src/
 ├── components/
 │   ├── shell.tsx            # 移动端外壳（桌面居中卡片式，双主题氛围光晕；挂载 ThemeToggle）
 │   ├── theme-toggle.tsx     # 双主题切换（deep 深夜书房 / cream 米白咖啡馆，localStorage 记忆）
-│   ├── brand.tsx            # 品牌字标「言心 yanxin」
+│   ├── brand.tsx            # 品牌字标「衍心 yanxin」
 │   ├── ai-avatar.tsx        # AI（姐姐）头像（size/withHalo）
 │   ├── light-door.tsx       # 落地页光之门（门缝涌光 + 粒子，色值随主题）
 │   ├── portal-entry.tsx     # 「推开这扇门」按钮 + WorldGate 转场触发
