@@ -1,7 +1,7 @@
 import { Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** 品牌字标：衍心 yanxin */
+/** 品牌字标：言心 yanxin */
 export function Brand({
   light = false,
   className,
@@ -18,7 +18,7 @@ export function Brand({
         <Heart className="size-4.5" fill="currentColor" strokeWidth={0} />
       </span>
       <span className="text-lg font-semibold tracking-tight text-ink">
-        衍心
+        言心
         <span className="ml-1.5 text-[0.72rem] font-medium tracking-[0.18em] text-gold uppercase">
           yanxin
         </span>

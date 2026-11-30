@@ -61,14 +61,14 @@ export function InsightScreen() {
           <Heart className="size-10 text-brand/70" />
           <h1 className="text-xl font-semibold text-ink">还没有写给你的信</h1>
           <p className="text-sm leading-6 text-muted-foreground">
-            先和衍心聊几分钟，把你的经历和本事讲出来，
+            先和言心聊几分钟，把你的经历和本事讲出来，
             这里就会长出一封属于你的方向信。
           </p>
           <Link
             href="/chat"
             className="mt-2 inline-flex h-12 items-center justify-center rounded-2xl bg-brand px-8 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(240_101_74/0.7)] transition hover:bg-brand-deep active:scale-[0.98]"
           >
-            去和衍心聊聊
+            去和言心聊聊
           </Link>
         </div>
       </Shell>
@@ -76,7 +76,7 @@ export function InsightScreen() {
   }
 
   const shareText = [
-    `我在「衍心」拿到了自己的搞钱方向卡 💌`,
+    `我在「言心」拿到了自己的搞钱方向卡 💌`,
     ...insight.directions.map((d, i) => `${i + 1}. ${d.title}`),
     `这周第一步：${insight.firstStep.action.slice(0, 40)}…`,
     '',
@@ -88,7 +88,7 @@ export function InsightScreen() {
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({
-          title: '我的衍心洞察卡',
+          title: '我的言心洞察卡',
           text: shareText,
           url,
         });
@@ -296,11 +296,11 @@ export function InsightScreen() {
               {/* 落款 */}
               <div className="relative mt-7 flex items-end justify-between">
                 <p className="font-serif text-[0.8rem] italic text-env-dim">
-                  天亮前 · 衍心为你写下
+                  天亮前 · 言心为你写下
                 </p>
                 <div className="flex items-center gap-1 text-[0.72rem] text-env-dim">
                   <Heart className="size-3.5" fill="currentColor" strokeWidth={0} />
-                  衍心 yanxin
+                  言心 yanxin
                 </div>
               </div>
             </div>
@@ -327,7 +327,7 @@ export function InsightScreen() {
           </button>
         </footer>
         <p className="mt-4 text-center text-[0.7rem] text-muted-foreground/80">
-          这封信由衍心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
+          这封信由言心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
         </p>
       </div>
 

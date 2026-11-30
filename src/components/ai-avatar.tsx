@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * 衍心（姐姐）的头像：暖橙渐变圆 + 柔光 + 星光符号。
+ * 言心（姐姐）的头像：暖橙渐变圆 + 柔光 + 星光符号。
  * 温柔、有辨识度、不带"机器人脸"。
  */
 export function AiAvatar({
