@@ -125,7 +125,7 @@ export default function LandingPage() {
             <p>
               衍心提供的是方向梳理与思路启发，不替代专业职业咨询或心理、医疗建议。
               如果此刻你正经历低谷、觉得自己撑不下去，请优先联系身边信任的人，或拨打
-              <span className="font-semibold text-ink"> 全国心理援助热线 12356</span>
+              <span className="font-semibold text-ink"> 全国心理援助热线 <a href="tel:12356" className="underline decoration-brand/30 underline-offset-2">12356</a></span>
               （24 小时），先照顾好自己。
             </p>
           </div>

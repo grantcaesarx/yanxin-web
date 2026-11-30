@@ -19,6 +19,16 @@ export const CRISIS_KEYWORDS = [
   '解脱',
 ];
 
+/**
+ * 把求助渠道的号码转成可直接拨号的 `tel:` 目标。
+ * 非电话号码（如「就近精神专科医院急诊」）返回 null，保持纯文本渲染。
+ */
+export function telHref(value: string): string | null {
+  const dialable = value.replace(/[^\d+-]/g, '');
+  if (!/^\+?[\d-]{5,}$/.test(dialable)) return null;
+  return `tel:${dialable}`;
+}
+
 export function detectCrisis(text: string): boolean {
   const normalized = text.trim().toLowerCase();
   if (!normalized) return false;
