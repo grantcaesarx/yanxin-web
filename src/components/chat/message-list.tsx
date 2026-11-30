@@ -50,7 +50,7 @@ export function MessageList({
                 <p className="text-[0.9rem] leading-6 text-ink">
                   嗨，我是言心。
                   <span className="mt-1 block text-muted-foreground">
-                    先不急着聊"怎么赚钱"，陪我聊聊你这几年攒下的本事。我不会追问太多，够用就好。
+                    先不急着聊&quot;怎么赚钱&quot;，陪我聊聊你这几年攒下的本事。我不会追问太多，够用就好。
                   </span>
                 </p>
               </div>
@@ -96,6 +96,17 @@ export function MessageList({
 
         if (msg.role === 'ai' && msg.kind === 'crisis') {
           return <CrisisCard key={msg.id} />;
+        }
+
+        if (msg.role === 'ai' && msg.kind === 'notice') {
+          return (
+            <p
+              key={msg.id}
+              className="px-2 text-center text-xs leading-5 text-muted-foreground animate-fade-up"
+            >
+              {msg.text}
+            </p>
+          );
         }
 
         if (msg.role === 'ai' && msg.kind === 'closing') {

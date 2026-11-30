@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { Answer, ChatMessage, Question, QuestionOption } from '@/lib/types';
 import type { InputMode } from '@/lib/events/types';
 import { QUESTIONS, TOTAL_STEPS, MIN_ANSWERS_TO_GENERATE } from '@/lib/questions';
-import { detectCrisis } from '@/lib/safety';
+import { detectCrisis, SOFT_NOTICE } from '@/lib/safety';
 import { loadSession, saveSession } from '@/lib/session';
 import {
   trackAnswerSubmit,
@@ -33,7 +33,7 @@ type ChatAction =
   | { type: 'restore'; answers: Answer[] }
   | { type: 'welcome' }
   | { type: 'user-answer'; answer: Answer; text: string }
-  | { type: 'reveal'; crisis?: boolean; produce?: boolean; next?: Question | null; closing?: string | null }
+  | { type: 'reveal'; crisis?: boolean; notice?: string; produce?: boolean; next?: Question | null; closing?: string | null }
   | { type: 'generate' }
   | { type: 'restart' };
 
@@ -100,6 +100,9 @@ function reducer(state: ChatState, action: ChatAction): ChatState {
           phase: 'crisis',
           nextIdx,
         };
+      }
+      if (action.notice) {
+        msgs.push({ id: uid(), role: 'ai', kind: 'notice', text: action.notice });
       }
       if (action.produce) {
         msgs.push({
@@ -227,19 +230,21 @@ export function useChatFlow() {
       });
 
       later(() => {
-        // 安全红线：危机信号 -> 温和转介，不再追问
-        if (detectCrisis(text)) {
+        // 安全红线（R12 两级）：crisis 停分析转介；soft 只提示，继续流程。
+        const level = detectCrisis(text);
+        if (level === 'hard') {
           trackCrisis(idx);
           dispatch({ type: 'reveal', crisis: true });
           return;
         }
+        const notice = level === 'soft' ? SOFT_NOTICE : undefined;
         // 是否还有下一题
         const nextQuestion = idx + 1 < TOTAL_STEPS ? QUESTIONS[idx + 1] : null;
         if (nextQuestion) {
-          dispatch({ type: 'reveal', produce: willProduce, next: nextQuestion });
+          dispatch({ type: 'reveal', notice, produce: willProduce, next: nextQuestion });
         } else {
           const closingText = `${TOTAL_STEPS} 个问题都聊完啦，谢谢你这么坦诚。我现在就把你刚才说的，变成这张只属于你的卡——稍等我一下。`;
-          dispatch({ type: 'reveal', produce: willProduce, closing: closingText });
+          dispatch({ type: 'reveal', notice, produce: willProduce, closing: closingText });
           // 全部答完：收尾话术停留片刻，自动进入「生成中」过渡态
           later(() => {
             if (snapshotRef.current.phase === 'asking') {

@@ -97,6 +97,7 @@ export type ChatMessage =
   | { id: string; role: 'ai'; kind: 'question'; question: Question }
   | { id: string; role: 'ai'; kind: 'produce'; text: string }
   | { id: string; role: 'ai'; kind: 'crisis' }
+  | { id: string; role: 'ai'; kind: 'notice'; text: string }
   | { id: string; role: 'ai'; kind: 'closing'; text: string }
   | { id: string; role: 'user'; kind: 'answer'; text: string };
 
