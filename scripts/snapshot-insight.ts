@@ -61,6 +61,9 @@ for (const group of fixtures.groups) {
   const stepBlock = `${insight.firstStep.action}${insight.firstStep.time}${insight.firstStep.note}`;
   const stepMinutes = new Set(stepBlock.match(/\d+\s*分钟/g) ?? []);
   check(stepMinutes.size === 1, `第一步同一块出现 ${stepMinutes.size} 种分钟数（应只有 1 种）`);
+  // R13：行业词/流程词不得留在卡面
+  const jargon = ['闭环', '内容资产', '信息服务', '需求撮合', '轻服务'];
+  jargon.forEach((w) => check(!rendered.includes(w), `卡面残留行话「${w}」`));
 }
 
 // R11：点选写「你选的是」，自由输入 ≥8 字写「你提到」；旧会话无 source 按 picked===raw 兜底
@@ -77,6 +80,14 @@ if (a) {
 if (c) {
   const quotes = createInsightFromAnswers(c.answers).directions.map((d) => d.quote).join('|');
   check(quotes.includes('你提到'), 'R11：自由输入 ≥8 字写成「你提到」');
+}
+
+// (i) 必须走到 pivot 分支（否则「今晚就能开张」这句没人证）
+const i = fixtures.groups.find((g) => g.id === 'i');
+if (i) {
+  const dirs = createInsightFromAnswers(i.answers).directions;
+  check(dirs[0].title === '给最熟的人发消息，问要不要试一单', `(i) 首方向应为 pivot（实际 ${dirs[0].title}）`);
+  check(dirs[0].quote.includes('今晚就能开张'), '(i) pivot 分支文案已改大白话');
 }
 
 // (h) 同时是 R12 反向用例：必须不判 crisis，且能出卡

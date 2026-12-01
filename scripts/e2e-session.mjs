@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
 const PORT = 5199;
-const DEBUG_PORT = 9222;
+const DEBUG_PORT = Number(process.env.CDP_PORT ?? 9222);
 const BASE = `http://127.0.0.1:${PORT}`;
 const profile = '/tmp/yanxin-e2e-profile';
 fs.rmSync(profile, { recursive: true, force: true });
@@ -141,6 +141,20 @@ const run = async () => {
   check(clicked, '主链路：第 1 题选项卡可点');
   check(body0.includes('这两年，有哪件事你做完之后'), '主链路：答完第 1 题显示第 2 题（经历），不跳题');
   check(firstcat === 'capability', `主链路：第 1 答记为 capability（实际 ${firstcat}）`);
+
+  // 0b) 重新开始：留在 /chat 回第 1 题，不导航到 /
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '重新开始');
+    if (btn) btn.click();
+    return !!btn;
+  })()`);
+  await sleep(2000);
+  const path0 = await cdp.eval('location.pathname');
+  const body0b = await cdp.eval('document.body.innerText');
+  const store0b = await cdp.eval(`localStorage.getItem('yanxin:session')`);
+  check(path0 === '/chat', `#19：重新开始后仍在 /chat（实际 ${path0}）`);
+  check(body0b.includes('最近半年，有没有人找你帮过一个小忙'), '#19：重新开始后回到第 1 题');
+  check(store0b === null, '#19：重新开始会清空会话');
 
   // 1) 旧版 key → 迁移不白屏
   await cdp.goto(`${BASE}/`);

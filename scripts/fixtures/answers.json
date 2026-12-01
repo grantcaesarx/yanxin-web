@@ -5,90 +5,336 @@
       "id": "a",
       "name": "(a) 只答前四题全点选",
       "answers": [
-        { "category": "capability", "picked": "内容表达", "raw": "内容表达", "source": "pick" },
-        { "category": "experience", "picked": "帮别人解决过实际问题", "raw": "帮别人解决过实际问题", "source": "pick" },
-        { "category": "time", "picked": "每天 1 小时左右", "raw": "每天 1 小时左右", "source": "pick" },
-        { "category": "frustration", "picked": "工作上：卡在一个决定，不知道该往哪走", "raw": "工作上：卡在一个决定，不知道该往哪走", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "内容表达",
+          "raw": "内容表达",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "帮别人解决过实际问题",
+          "raw": "帮别人解决过实际问题",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "每天 1 小时左右",
+          "raw": "每天 1 小时左右",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "工作上：卡在一个决定，不知道该往哪走",
+          "raw": "工作上：卡在一个决定，不知道该往哪走",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "b",
       "name": "(b) 全点选答满 8 题",
       "answers": [
-        { "category": "capability", "picked": "内容表达", "raw": "内容表达", "source": "pick" },
-        { "category": "experience", "picked": "把工作做出过成绩", "raw": "把工作做出过成绩", "source": "pick" },
-        { "category": "time", "picked": "每天 2~3 小时", "raw": "每天 2~3 小时", "source": "pick" },
-        { "category": "frustration", "picked": "钱上面：总觉得不够踏实，心里发慌", "raw": "钱上面：总觉得不够踏实，心里发慌", "source": "pick" },
-        { "category": "resource", "picked": "身边有人脉", "raw": "身边有人脉", "source": "pick" },
-        { "category": "interest", "picked": "写东西和表达", "raw": "写东西和表达", "source": "pick" },
-        { "category": "goal", "picked": "每个月多一笔副业收入", "raw": "每个月多一笔副业收入", "source": "pick" },
-        { "category": "ideal", "picked": "每月有稳定进账，不再为钱心慌", "raw": "每月有稳定进账，不再为钱心慌", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "内容表达",
+          "raw": "内容表达",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "把工作做出过成绩",
+          "raw": "把工作做出过成绩",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "每天 2~3 小时",
+          "raw": "每天 2~3 小时",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "钱上面：总觉得不够踏实，心里发慌",
+          "raw": "钱上面：总觉得不够踏实，心里发慌",
+          "source": "pick"
+        },
+        {
+          "category": "resource",
+          "picked": "身边有人脉",
+          "raw": "身边有人脉",
+          "source": "pick"
+        },
+        {
+          "category": "interest",
+          "picked": "写东西和表达",
+          "raw": "写东西和表达",
+          "source": "pick"
+        },
+        {
+          "category": "goal",
+          "picked": "每个月多一笔副业收入",
+          "raw": "每个月多一笔副业收入",
+          "source": "pick"
+        },
+        {
+          "category": "ideal",
+          "picked": "每月有稳定进账，不再为钱心慌",
+          "raw": "每月有稳定进账，不再为钱心慌",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "c",
       "name": "(c) 每格自由输入",
       "answers": [
-        { "category": "capability", "picked": "我很会做家常菜，也擅长把复杂的事情讲清楚", "raw": "我很会做家常菜，也擅长把复杂的事情讲清楚", "source": "free_text" },
-        { "category": "experience", "picked": "去年帮朋友公司理顺了整套小红书账号，数据翻了三倍", "raw": "去年帮朋友公司理顺了整套小红书账号，数据翻了三倍", "source": "free_text" },
-        { "category": "time", "picked": "工作日晚上八点后基本都空着", "raw": "工作日晚上八点后基本都空着", "source": "free_text" },
-        { "category": "frustration", "picked": "项目做完了却没有成就感，我开始怀疑自己到底想要什么", "raw": "项目做完了却没有成就感，我开始怀疑自己到底想要什么", "source": "free_text" },
-        { "category": "resource", "picked": "下班后时间自由，朋友里有很多创业者", "raw": "下班后时间自由，朋友里有很多创业者", "source": "free_text" },
-        { "category": "interest", "picked": "刷小红书收藏夹能逛一晚上，特别会找小众好物", "raw": "刷小红书收藏夹能逛一晚上，特别会找小众好物", "source": "free_text" },
-        { "category": "goal", "picked": "先验证我的想法有没有人买单，再考虑要不要全职", "raw": "先验证我的想法有没有人买单，再考虑要不要全职", "source": "free_text" },
-        { "category": "ideal", "picked": "早上不用被闹钟追，白天做自己擅长的事，晚上和喜欢的人散步", "raw": "早上不用被闹钟追，白天做自己擅长的事，晚上和喜欢的人散步", "source": "free_text" }
+        {
+          "category": "capability",
+          "picked": "我很会做家常菜，也擅长把复杂的事情讲清楚",
+          "raw": "我很会做家常菜，也擅长把复杂的事情讲清楚",
+          "source": "free_text"
+        },
+        {
+          "category": "experience",
+          "picked": "去年帮朋友公司理顺了整套小红书账号，数据翻了三倍",
+          "raw": "去年帮朋友公司理顺了整套小红书账号，数据翻了三倍",
+          "source": "free_text"
+        },
+        {
+          "category": "time",
+          "picked": "工作日晚上八点后基本都空着",
+          "raw": "工作日晚上八点后基本都空着",
+          "source": "free_text"
+        },
+        {
+          "category": "frustration",
+          "picked": "项目做完了却没有成就感，我开始怀疑自己到底想要什么",
+          "raw": "项目做完了却没有成就感，我开始怀疑自己到底想要什么",
+          "source": "free_text"
+        },
+        {
+          "category": "resource",
+          "picked": "下班后时间自由，朋友里有很多创业者",
+          "raw": "下班后时间自由，朋友里有很多创业者",
+          "source": "free_text"
+        },
+        {
+          "category": "interest",
+          "picked": "刷小红书收藏夹能逛一晚上，特别会找小众好物",
+          "raw": "刷小红书收藏夹能逛一晚上，特别会找小众好物",
+          "source": "free_text"
+        },
+        {
+          "category": "goal",
+          "picked": "先验证我的想法有没有人买单，再考虑要不要全职",
+          "raw": "先验证我的想法有没有人买单，再考虑要不要全职",
+          "source": "free_text"
+        },
+        {
+          "category": "ideal",
+          "picked": "早上不用被闹钟追，白天做自己擅长的事，晚上和喜欢的人散步",
+          "raw": "早上不用被闹钟追，白天做自己擅长的事，晚上和喜欢的人散步",
+          "source": "free_text"
+        }
       ]
     },
     {
       "id": "d",
       "name": "(d) 第 1 题选「专业上的事」→ 专业硬技能",
       "answers": [
-        { "category": "capability", "picked": "专业硬技能", "raw": "专业硬技能", "source": "pick" },
-        { "category": "experience", "picked": "从零自学掌握过新东西", "raw": "从零自学掌握过新东西", "source": "pick" },
-        { "category": "time", "picked": "每天 1 小时左右", "raw": "每天 1 小时左右", "source": "pick" },
-        { "category": "frustration", "picked": "关系里：有件小事一直别扭，又说不出口", "raw": "关系里：有件小事一直别扭，又说不出口", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "专业硬技能",
+          "raw": "专业硬技能",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "从零自学掌握过新东西",
+          "raw": "从零自学掌握过新东西",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "每天 1 小时左右",
+          "raw": "每天 1 小时左右",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "关系里：有件小事一直别扭，又说不出口",
+          "raw": "关系里：有件小事一直别扭，又说不出口",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "e",
       "name": "(e) 第 1 题选「生活里的事」→ 生活经验",
       "answers": [
-        { "category": "capability", "picked": "生活经验", "raw": "生活经验", "source": "pick" },
-        { "category": "experience", "picked": "组织或带过一群人", "raw": "组织或带过一群人", "source": "pick" },
-        { "category": "time", "picked": "可以投入更多", "raw": "可以投入更多", "source": "pick" },
-        { "category": "frustration", "picked": "工作上：卡在一个决定，不知道该往哪走", "raw": "工作上：卡在一个决定，不知道该往哪走", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "生活经验",
+          "raw": "生活经验",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "组织或带过一群人",
+          "raw": "组织或带过一群人",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "可以投入更多",
+          "raw": "可以投入更多",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "工作上：卡在一个决定，不知道该往哪走",
+          "raw": "工作上：卡在一个决定，不知道该往哪走",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "f",
       "name": "(f) 第 5 题选「手头紧」→ 目前比较空白",
       "answers": [
-        { "category": "capability", "picked": "内容表达", "raw": "内容表达", "source": "pick" },
-        { "category": "experience", "picked": "帮别人解决过实际问题", "raw": "帮别人解决过实际问题", "source": "pick" },
-        { "category": "time", "picked": "周末集中一天", "raw": "周末集中一天", "source": "pick" },
-        { "category": "frustration", "picked": "钱上面：总觉得不够踏实，心里发慌", "raw": "钱上面：总觉得不够踏实，心里发慌", "source": "pick" },
-        { "category": "resource", "picked": "目前比较空白", "raw": "目前比较空白", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "内容表达",
+          "raw": "内容表达",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "帮别人解决过实际问题",
+          "raw": "帮别人解决过实际问题",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "周末集中一天",
+          "raw": "周末集中一天",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "钱上面：总觉得不够踏实，心里发慌",
+          "raw": "钱上面：总觉得不够踏实，心里发慌",
+          "source": "pick"
+        },
+        {
+          "category": "resource",
+          "picked": "目前比较空白",
+          "raw": "目前比较空白",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "g",
       "name": "(g) 第 3 题选「周末集中一天」",
       "answers": [
-        { "category": "capability", "picked": "职场积累", "raw": "职场积累", "source": "pick" },
-        { "category": "experience", "picked": "把工作做出过成绩", "raw": "把工作做出过成绩", "source": "pick" },
-        { "category": "time", "picked": "周末集中一天", "raw": "周末集中一天", "source": "pick" },
-        { "category": "frustration", "picked": "工作上：卡在一个决定，不知道该往哪走", "raw": "工作上：卡在一个决定，不知道该往哪走", "source": "pick" },
-        { "category": "resource", "picked": "身边有人脉", "raw": "身边有人脉", "source": "pick" }
+        {
+          "category": "capability",
+          "picked": "职场积累",
+          "raw": "职场积累",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "把工作做出过成绩",
+          "raw": "把工作做出过成绩",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "周末集中一天",
+          "raw": "周末集中一天",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "工作上：卡在一个决定，不知道该往哪走",
+          "raw": "工作上：卡在一个决定，不知道该往哪走",
+          "source": "pick"
+        },
+        {
+          "category": "resource",
+          "picked": "身边有人脉",
+          "raw": "身边有人脉",
+          "source": "pick"
+        }
       ]
     },
     {
       "id": "h",
       "name": "(h) 第 4 题含「没什么意义」（R12 反向用例）",
       "answers": [
-        { "category": "capability", "picked": "内容表达", "raw": "内容表达", "source": "pick" },
-        { "category": "experience", "picked": "帮别人解决过实际问题", "raw": "帮别人解决过实际问题", "source": "pick" },
-        { "category": "time", "picked": "每天 2~3 小时", "raw": "每天 2~3 小时", "source": "pick" },
-        { "category": "frustration", "picked": "这个项目结束了，感觉没什么意义，我对自己挺失望", "raw": "这个项目结束了，感觉没什么意义，我对自己挺失望", "source": "free_text" }
+        {
+          "category": "capability",
+          "picked": "内容表达",
+          "raw": "内容表达",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "帮别人解决过实际问题",
+          "raw": "帮别人解决过实际问题",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "每天 2~3 小时",
+          "raw": "每天 2~3 小时",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "这个项目结束了，感觉没什么意义，我对自己挺失望",
+          "raw": "这个项目结束了，感觉没什么意义，我对自己挺失望",
+          "source": "free_text"
+        }
+      ]
+    },
+    {
+      "id": "i",
+      "name": "(i) 想先看到钱 + 每天 2~3 小时（pivot 分支）",
+      "answers": [
+        {
+          "category": "capability",
+          "picked": "专业硬技能",
+          "raw": "专业硬技能",
+          "source": "pick"
+        },
+        {
+          "category": "experience",
+          "picked": "从零自学掌握过新东西",
+          "raw": "从零自学掌握过新东西",
+          "source": "pick"
+        },
+        {
+          "category": "time",
+          "picked": "每天 2~3 小时",
+          "raw": "每天 2~3 小时",
+          "source": "pick"
+        },
+        {
+          "category": "frustration",
+          "picked": "钱上面：总觉得不够踏实，心里发慌",
+          "raw": "钱上面：总觉得不够踏实，心里发慌",
+          "source": "pick"
+        },
+        {
+          "category": "goal",
+          "picked": "每个月多一笔副业收入",
+          "raw": "每个月多一笔副业收入",
+          "source": "pick"
+        }
       ]
     }
   ]

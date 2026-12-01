@@ -5,7 +5,7 @@ import type { Answer, ChatMessage, Question, QuestionOption } from '@/lib/types'
 import type { InputMode } from '@/lib/events/types';
 import { QUESTIONS, TOTAL_STEPS, hasRequiredCategories } from '@/lib/questions';
 import { detectCrisis, SOFT_NOTICE } from '@/lib/safety';
-import { loadSession, saveSession } from '@/lib/session';
+import { clearSession, loadSession, saveSession } from '@/lib/session';
 import {
   CLOSING_TEXT,
   EMPTY_STATE,
@@ -180,15 +180,20 @@ export function useChatFlow() {
     dispatch({ type: 'generate' });
   }, []);
 
-  /** 重新开始：清空会话并回到落地页 */
+  /**
+   * 重新开始（#19）：清空会话、留在 /chat 回到第 1 题。
+   * 不再 `window.location.href='/'`——那是整页跳转，会丢掉对话页且打断埋点上下文。
+   */
   const restart = useCallback(() => {
+    clearSession();
     resetUid();
+    noticeShownRef.current = false;
     dispatch({ type: 'restart' });
-    import('@/lib/session').then((m) => m.clearSession());
-    window.setTimeout(() => {
-      if (typeof window !== 'undefined') window.location.href = '/';
+    later(() => {
+      dispatch({ type: 'welcome' });
+      later(() => dispatch({ type: 'reveal', next: QUESTIONS[0] }), 750);
     }, 0);
-  }, []);
+  }, [later]);
 
   const activeQuestion = findActiveQuestion(messages, phase);
   const remaining = TOTAL_STEPS - answered.length;

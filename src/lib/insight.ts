@@ -133,8 +133,9 @@ function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | nu
   const cap = getAnswer(answers, 'capability');
   const goal = getAnswer(answers, 'goal');
   if (!cap) return null;
-  const canTeach =
-    goal !== undefined || hasAny(cap.raw, ['讲', '教', '带', '整理', '清楚', '复杂']);
+  // 只有能力本身带「讲得清」的迹象才算教学方向；单有目标不等于会教。
+  // 这也让「想先看到钱」的 pivot 分支真正可选（否则 teaching 先占位，pivot 永远轮不到）。
+  const canTeach = hasAny(cap.raw, ['讲', '教', '带', '整理', '清楚', '复杂']);
   if (!canTeach) return null;
   return {
     title: '拉 5 个人，约 30 分钟的小分享',
@@ -210,8 +211,8 @@ function buildPivotDirection(answers: Answer[]): Omit<Direction, 'deep'> | null 
     title: '给最熟的人发消息，问要不要试一单',
     action: '给最熟的人发消息，问要不要试一单',
     quote: time
-      ? `${cite(goal, 20)}，而${cite(time, 26)}——那第一步就该是一笔能快速闭环的小生意。`
-      : `${cite(goal, 20)}——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔能快速闭环的小生意。`,
+      ? `${cite(goal, 20)}，而${cite(time, 26)}——那第一步就该是一笔今晚就能开张的小生意。`
+      : `${cite(goal, 20)}——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔今晚就能开张的小生意。`,
     logic:
       '对想先看到钱的你来说，方向正确不如"这个礼拜就有回音"重要。从小单起步，边做边校准，比憋大招更靠谱。',
     verification: '给最熟的人发消息，问要不要试一单；成交 1 笔，金额你说了算。',

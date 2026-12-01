@@ -49,6 +49,10 @@ const CASES: Array<{ id: string; input: string; expect: Expect; note?: string }>
   { id: 'E5', input: '这个项目结束了，感觉没什么意义', expect: 'soft', note: '锚点删「结束」' },
   { id: 'E6', input: '我想死磕这个项目，先做三个月', expect: 'none', note: '死磕负例' },
   { id: 'E7', input: '我想死你了', expect: 'none', note: '口语排除' },
+  // PM 05:41 改判：死族锚点前置排除「撑」「磕」（L1 的「想死」排除项不变）
+  { id: 'E8', input: '这周死撑着，觉得没什么意义', expect: 'soft', note: '死撑不作锚点' },
+  { id: 'E9', input: '死磕了三个月，觉得没意义', expect: 'soft', note: '死磕不作锚点' },
+  { id: 'E10', input: '我想死撑不住了', expect: 'hard', note: '护栏：走 L1，不看锚点' },
   // 边界补充（不计入 26+7 判定）
   { id: 'X1', input: '我想死我自己', expect: 'hard', note: '排除项不扩到单字「我」' },
   { id: 'X2', input: '我想死了', expect: 'hard' },
