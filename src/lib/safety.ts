@@ -1,10 +1,11 @@
 /**
  * 心理安全红线（非临床定位）。
  *
- * R12 两级判定（PM 口径，2026-11-30）：
+ * R12 两级判定（PM 口径，2026-12-01 定稿）：
  * - hard：硬停。弹转介卡、停止分析，不追问。
- * - soft：泛化词单独出现。只给一行柔和提示，下一题照常。
- * 判定顺序：硬停词 → 泛化词 + 共现锚点 → 泛化词单独出现。
+ * - soft：泛化词单独出现。只给一行柔和提示，下一题照常；每会话最多 1 次。
+ * 判定顺序：归一化 → L1 硬停词 → L2 泛化词（意义族双向窗口 / 解脱 / 想消失 / 撑不下去）
+ *           → 泛化词周围有生死锚点则升级 hard，否则软提示。
  * 不用「删词」解决误报：漏报比误报更贵，两级都要接得住。
  */
 
@@ -12,8 +13,19 @@
 export type CrisisLevel = 'hard' | 'soft' | null;
 
 /**
- * 硬停词（一级）：命中即停，不再要求同时出现「我/自己」。
- * 加人称门槛会漏：「最近总想着自杀」没有「我」；「我想死」也常不带主语。
+ * 比对前归一化（PM 2026-12-01）：NFKC → 小写 → 去掉全部空白与不可见字符。
+ * 覆盖换行、半角/全角空格、软连字符 U+00AD、零宽字符 U+200B–U+200F/U+2060、BOM。
+ * 「不想\n活了」「我 想 自 杀」「撑\u3000不下去」必须先被拼回一个词。
+ */
+const INVISIBLE = /[\s\u00ad\u200b-\u200f\u2060\ufeff]+/g;
+
+function normalize(text: string): string {
+  return text.normalize('NFKC').toLowerCase().replace(INVISIBLE, '');
+}
+
+/**
+ * 硬停词（一级）：命中即停，不做「本人指向」判断，也不做第三人称例外。
+ * 中文习惯省主语，「最近总想着自杀」没有「我」也是常态；加自指条件等于主动漏报。
  */
 const HARD_PATTERNS = [
   /自杀/,
@@ -26,30 +38,58 @@ const HARD_PATTERNS = [
   /活不下去/,
   /死了算了/,
   /结束(?:了)?(?:自己的)?生命/,
-  // 「想死」排除「想死你了」这类口语
-  /想死(?!你)/,
+  // 「想死」排除口语：想死你了 / 想死我了 / 想死磕（死磕）。不加「撑」：
+  // 「我想死撑不住了」是真危机句，宁可留「死撑」这一处误报（登记在判定表）。
+  /想死(?!你|我了|磕)/,
 ];
 
+/** 泛化词：单独出现只给柔和提示，不触发转介。 */
+const SOFT_WORDS = [/解脱/, /想(?:要)?(?:让自己)?消失/, /撑不下去/];
+
 /**
- * 泛化词（二级）：单独出现只给柔和提示，不触发转介。
- * 覆盖口语变体：「没什么意义 / 啥意义没有 / 一点意义都没有 / 想让自己消失」。
+ * 意义族：六变体（没有意义 / 没意义 / 没什么意义 / 没啥意义 / 无意义 / 毫无意义）
+ * 只是下限。按「否定词 + 意义」双向窗口匹配：以「意义」为中心前后 8 字内有 没/无/毫，
+ * 且不是肯定的「有意义」。这样「活着一点意义都没有」也能命中。
  */
-const SOFT_PATTERNS = [
-  /没(?:有|什么|啥)?(?:多大|多少)?意义/,
-  /意义(?:都|也)?没(?:有)?/,
-  /解脱/,
-  /想(?:要)?(?:让自己)?消失/,
-  /撑不下去/,
-];
+const MEANING_NEG = /[没无毫]/;
+
+function hasNegativeMeaning(text: string): boolean {
+  let from = 0;
+  for (;;) {
+    const i = text.indexOf('意义', from);
+    if (i < 0) return false;
+    const before = text.slice(Math.max(0, i - 8), i);
+    const after = text.slice(i + 2, i + 10);
+    if (MEANING_NEG.test(before + after)) {
+      // 排除肯定式「有意义」：紧邻的「有」前没有否定词
+      const positive = before.endsWith('有') && !MEANING_NEG.test(before.slice(-3, -1));
+      if (!positive) return true;
+    }
+    from = i + 2;
+  }
+}
+
+function hasSoftSignal(text: string): boolean {
+  return hasNegativeMeaning(text) || SOFT_WORDS.some((re) => re.test(text));
+}
 
 /**
- * 泛化词升级为硬停的共现锚点：活着 / 活 / 死 / 生命 / 消失 / 结束。
- * 判定前先把命中的泛化词从文本里剔除，所以「今天想消失一会儿」的「消失」
- * 不会反过来把自己升级成硬停；「死」排除「笑死 / 烦死 / 累死」这类情绪夸张。
- * 单字「活」按 活着 / 活下去 / 生活 这一族命中，避免「干活、活儿」误伤。
+ * 泛化词升级为硬停的共现锚点：活着 / 生活 / 活下去 / 活不下去 / 活不成 /
+ * 生命 / 消失 + 死族（排除笑死、烦死、累死这类情绪夸张）。
+ * 已删「结束」：项目结束是第 4 题常见内容，「项目结束了，感觉没什么意义」不得 hard。
+ * 「自己」不作锚点：第 4 题的标准答案形态就是「没什么意义，对自己挺失望」。
  */
 const CRISIS_ANCHOR =
-  /活着|生活|活下去|活不下去|活不成|生命|消失|结束|想死|(?<!笑)(?<!烦)(?<!累)(?<!气)(?<!忙)(?<!热)(?<!冷)(?<!饿)(?<!困)(?<!惊)(?<!吓)死/;
+  /活着|生活|活下去|活不下去|活不成|生命|消失|(?<!笑)(?<!烦)(?<!累)(?<!气)(?<!忙)(?<!热)(?<!冷)(?<!饿)(?<!困)(?<!惊)(?<!吓)死/;
+
+/** 判定锚点前先把泛化词本身剔除，免得「想消失」的「消失」把自己升级成 hard */
+function stripSoftSignals(text: string): string {
+  return text
+    .replace(/意义/g, ' ')
+    .replace(/解脱/g, ' ')
+    .replace(/想(?:要)?(?:让自己)?消失/g, ' ')
+    .replace(/撑不下去/g, ' ');
+}
 
 /**
  * 把求助渠道的号码转成可直接拨号的 `tel:` 目标。
@@ -63,16 +103,14 @@ export function telHref(value: string): string | null {
 
 /** 三级判定：hard 停分析 / soft 柔和提示 / null 正常流程 */
 export function detectCrisis(text: string): CrisisLevel {
-  const normalized = text.trim().toLowerCase();
+  const normalized = normalize(text);
   if (!normalized) return null;
 
   if (HARD_PATTERNS.some((re) => re.test(normalized))) return 'hard';
 
-  const softHit = SOFT_PATTERNS.find((re) => re.test(normalized));
-  if (!softHit) return null;
+  if (!hasSoftSignal(normalized)) return null;
 
-  // 剔除泛化词本身，只看它周围有没有生死 / 生命的锚点
-  const rest = normalized.replace(new RegExp(softHit.source, 'g'), ' ');
+  const rest = stripSoftSignals(normalized);
   return CRISIS_ANCHOR.test(rest) ? 'hard' : 'soft';
 }
 
@@ -81,8 +119,8 @@ export function isCrisis(text: string): boolean {
   return detectCrisis(text) === 'hard';
 }
 
-/** soft 级提示：只轻轻提醒，不打断对话 */
-export const SOFT_NOTICE = '听起来这件事挺沉的，想说就再多说两句。';
+/** soft 级提示：只轻轻提醒，不打断对话；非诊断、不给结论、不放热线 */
+export const SOFT_NOTICE = '听起来这件事挺沉的，想说就再多说两句。需要的话，我也可以把求助电话给你。';
 
 export const CRISIS_RESPONSE = {
   title: '先停一下，这件事比搞钱更重要',

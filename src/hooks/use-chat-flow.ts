@@ -3,9 +3,15 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { Answer, ChatMessage, Question, QuestionOption } from '@/lib/types';
 import type { InputMode } from '@/lib/events/types';
-import { QUESTIONS, TOTAL_STEPS, MIN_ANSWERS_TO_GENERATE } from '@/lib/questions';
+import { QUESTIONS, TOTAL_STEPS, hasRequiredCategories } from '@/lib/questions';
 import { detectCrisis, SOFT_NOTICE } from '@/lib/safety';
 import { loadSession, saveSession } from '@/lib/session';
+import {
+  CLOSING_TEXT,
+  EMPTY_STATE,
+  chatReducer,
+  resetUid,
+} from '@/lib/chat-reducer';
 import {
   trackAnswerSubmit,
   trackChatView,
@@ -13,154 +19,32 @@ import {
   trackGenerateStart,
 } from '@/lib/events/funnel';
 
-/** 会话阶段：asking=对话中 / crisis=危机转介 / generating=生成中 */
-export type ChatPhase = 'asking' | 'crisis' | 'generating';
-
-interface ChatState {
-  messages: ChatMessage[];
-  answered: Answer[];
-  typing: boolean;
-  phase: ChatPhase;
-  /** 下一条待提问的题库下标 */
-  nextIdx: number;
-  /** 是否已插入过「产出卡」 */
-  produced: boolean;
-  /** 是否从历史会话恢复 */
-  restored: boolean;
-}
-
-type ChatAction =
-  | { type: 'restore'; answers: Answer[] }
-  | { type: 'welcome' }
-  | { type: 'user-answer'; answer: Answer; text: string }
-  | { type: 'reveal'; crisis?: boolean; notice?: string; produce?: boolean; next?: Question | null; closing?: string | null }
-  | { type: 'generate' }
-  | { type: 'restart' };
-
-const EMPTY: ChatState = {
-  messages: [],
-  answered: [],
-  typing: false,
-  phase: 'asking',
-  nextIdx: 0,
-  produced: false,
-  restored: false,
-};
-
-let seq = 0;
-const uid = () => `m${Date.now()}_${seq++}`;
-
-function reducer(state: ChatState, action: ChatAction): ChatState {
-  switch (action.type) {
-    case 'restore': {
-      if (action.answers.length === 0) return { ...EMPTY };
-      const nextIdx = Math.min(action.answers.length, TOTAL_STEPS);
-      const restored: ChatState = {
-        ...EMPTY,
-        answered: action.answers,
-        nextIdx,
-        produced: action.answers.length >= MIN_ANSWERS_TO_GENERATE,
-        restored: true,
-      };
-      // 重建历史消息流：欢迎语 + 每条用户回答；末尾由 effect 补当前追问
-      const msgs: ChatMessage[] = [{ id: uid(), role: 'ai', kind: 'welcome' }];
-      action.answers.forEach((a) => {
-        msgs.push({ id: uid(), role: 'user', kind: 'answer', text: a.raw });
-      });
-      restored.messages = msgs;
-      return restored;
-    }
-    case 'welcome':
-      return {
-        ...state,
-        phase: 'asking',
-        restored: false,
-        messages: [{ id: uid(), role: 'ai', kind: 'welcome' }],
-        nextIdx: 0,
-      };
-    case 'user-answer':
-      return {
-        ...state,
-        answered: [...state.answered, action.answer],
-        messages: [
-          ...state.messages,
-          { id: uid(), role: 'user', kind: 'answer', text: action.text },
-        ],
-        typing: true,
-      };
-    case 'reveal': {
-      const msgs = [...state.messages];
-      const nextIdx = state.nextIdx + 1;
-      if (action.crisis) {
-        msgs.push({ id: uid(), role: 'ai', kind: 'crisis' });
-        return {
-          ...state,
-          messages: msgs,
-          typing: false,
-          phase: 'crisis',
-          nextIdx,
-        };
-      }
-      if (action.notice) {
-        msgs.push({ id: uid(), role: 'ai', kind: 'notice', text: action.notice });
-      }
-      if (action.produce) {
-        msgs.push({
-          id: uid(),
-          role: 'ai',
-          kind: 'produce',
-          text: '好啦，我已经把你说的都串起来了。你现在就可以生成属于自己的洞察卡；当然，再陪我聊两句，我会更懂你。',
-        });
-        state.produced = true;
-      }
-      if (action.closing) {
-        msgs.push({ id: uid(), role: 'ai', kind: 'closing', text: action.closing });
-      } else if (action.next) {
-        msgs.push({ id: uid(), role: 'ai', kind: 'question', question: action.next });
-      }
-      return { ...state, messages: msgs, typing: false, nextIdx };
-    }
-    case 'generate':
-      return { ...state, phase: 'generating' };
-    case 'restart':
-      return { ...EMPTY };
-    default:
-      return state;
-  }
-}
-
-/** 找到消息流中最近一条追问（供选项面板渲染） */
-function findActiveQuestion(
-  messages: ChatMessage[],
-  phase: ChatPhase,
-): (ChatMessage & { kind: 'question'; question: Question }) | null {
-  if (phase !== 'asking') return null;
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const m = messages[i];
-    if (m.role === 'ai' && m.kind === 'question') {
-      return m as ChatMessage & { kind: 'question'; question: Question };
-    }
-  }
-  return null;
-}
-
 /**
- * 对话页数据流（v2）：useReducer 状态机 + 版本化 session 持久化。
+ * 对话页数据流（v3）：useReducer 状态机 + 版本化 session 持久化。
  * 页面组件只负责渲染；回答推进、危机检测、产出卡、收尾自动生成全部收敛在此 hook。
+ *
+ * 三条不变式（#20）：
+ * 1. 显示的第 n 题 id == 该次回答写入的 Answer.category；
+ * 2. 一次回答只推进一题，8 题按 能力→经历→时间→烦恼→资源→兴趣→目标→理想；
+ * 3. 刷新后停在未答的那题，不重问。
+ * 「正在答哪一题」不再单独存：恒等于 answered.length。
  */
 export function useChatFlow() {
-  const [state, dispatch] = useReducer(reducer, EMPTY);
-  const { messages, answered, typing, phase, nextIdx, produced } = state;
+  const [state, dispatch] = useReducer(chatReducer, EMPTY_STATE);
+  const { messages, answered, typing, phase, produced } = state;
 
   // 供 setTimeout 回调读取的最新快照（ref 只在 effect 中写入，规避 render 期写 ref）
   const snapshot = useMemo(
-    () => ({ answered, nextIdx, produced, phase }),
-    [answered, nextIdx, produced, phase],
+    () => ({ answered, produced, phase }),
+    [answered, produced, phase],
   );
   const snapshotRef = useRef(snapshot);
   useEffect(() => {
     snapshotRef.current = snapshot;
   }, [snapshot]);
+
+  // 柔和提示每会话（一次页面加载）最多 1 次
+  const noticeShownRef = useRef(false);
 
   const timerRef = useRef<number[]>([]);
   useEffect(() => {
@@ -188,23 +72,35 @@ export function useChatFlow() {
     const restoredAnswers = session?.answers ?? [];
     const restored = restoredAnswers.length > 0;
     trackChatView(restored);
-    if (restored && snapshotRef.current.answered.length === 0) {
-      dispatch({ type: 'restore', answers: restoredAnswers });
+    if (restored) {
+      // AC9/AC10：硬停过的会话直接进 crisis 态，不追问，也不拿危机句去生成卡
+      dispatch({ type: 'restore', answers: restoredAnswers, crisis: session?.crisis === true });
     } else {
       boot();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 恢复会话后：追加当前追问，并持久化
+  // 恢复会话后：危机态不补问题；否则追加当前未答的追问（下标 = answered.length）
   useEffect(() => {
-    if (state.restored && state.nextIdx < TOTAL_STEPS) {
-      dispatch({ type: 'reveal', next: QUESTIONS[state.nextIdx] });
+    if (!state.restored) return;
+    if (state.phase === 'crisis') return;
+    const nextIndex = state.answered.length;
+    if (nextIndex < TOTAL_STEPS) {
+      dispatch({ type: 'reveal', next: QUESTIONS[nextIndex] });
+    } else {
+      dispatch({ type: 'reveal', closing: CLOSING_TEXT });
+      later(() => {
+        if (snapshotRef.current.phase === 'asking') {
+          trackGenerateStart('auto', snapshotRef.current.answered.length);
+          dispatch({ type: 'generate' });
+        }
+      }, 1500);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.restored]);
 
-  // 回答变化即持久化
+  // 答案变化即持久化
   useEffect(() => {
     if (answered.length > 0) saveSession({ answers: answered });
   }, [answered]);
@@ -215,11 +111,17 @@ export function useChatFlow() {
       const snap = snapshotRef.current;
       if (snap.phase !== 'asking' || snap.answered.length >= TOTAL_STEPS) return;
 
-      const idx = snap.nextIdx;
+      // 不变式 1：正在答的那题 = answered.length，与显示顺序同一个下标
+      const idx = snap.answered.length;
       const question = QUESTIONS[idx];
-      const answerItem: Answer = { category: question.id, picked, raw: text };
+      const answerItem: Answer = {
+        category: question.id,
+        picked,
+        raw: text,
+        source: mode === 'pick' ? 'pick' : 'free_text',
+      };
       const nextAnswered = [...snap.answered, answerItem];
-      const willProduce = !snap.produced && nextAnswered.length >= MIN_ANSWERS_TO_GENERATE;
+      const willProduce = !snap.produced && hasRequiredCategories(nextAnswered);
 
       dispatch({ type: 'user-answer', answer: answerItem, text });
       // 契约 §3 第 4 行：提交即发，不等 950ms 的 AI 回复
@@ -230,21 +132,26 @@ export function useChatFlow() {
       });
 
       later(() => {
-        // 安全红线（R12 两级）：crisis 停分析转介；soft 只提示，继续流程。
+        // 安全红线（R12 两级）：crisis 停分析转介；soft 只提示 1 次，继续流程。
         const level = detectCrisis(text);
         if (level === 'hard') {
+          // AC9：危机态落 session，刷新不再回落答题
+          saveSession({ crisis: true });
           trackCrisis(idx);
           dispatch({ type: 'reveal', crisis: true });
           return;
         }
-        const notice = level === 'soft' ? SOFT_NOTICE : undefined;
+        let notice: string | undefined;
+        if (level === 'soft' && !noticeShownRef.current) {
+          noticeShownRef.current = true;
+          notice = SOFT_NOTICE;
+        }
         // 是否还有下一题
         const nextQuestion = idx + 1 < TOTAL_STEPS ? QUESTIONS[idx + 1] : null;
         if (nextQuestion) {
           dispatch({ type: 'reveal', notice, produce: willProduce, next: nextQuestion });
         } else {
-          const closingText = `${TOTAL_STEPS} 个问题都聊完啦，谢谢你这么坦诚。我现在就把你刚才说的，变成这张只属于你的卡——稍等我一下。`;
-          dispatch({ type: 'reveal', notice, produce: willProduce, closing: closingText });
+          dispatch({ type: 'reveal', notice, produce: willProduce, closing: CLOSING_TEXT });
           // 全部答完：收尾话术停留片刻，自动进入「生成中」过渡态
           later(() => {
             if (snapshotRef.current.phase === 'asking') {
@@ -268,14 +175,14 @@ export function useChatFlow() {
   const generate = useCallback(() => {
     const snap = snapshotRef.current;
     if (snap.phase === 'generating' || snap.phase === 'crisis') return;
-    if (snap.answered.length < MIN_ANSWERS_TO_GENERATE) return;
+    if (!hasRequiredCategories(snap.answered)) return;
     trackGenerateStart('manual', snap.answered.length);
     dispatch({ type: 'generate' });
   }, []);
 
   /** 重新开始：清空会话并回到落地页 */
   const restart = useCallback(() => {
-    seq = 0;
+    resetUid();
     dispatch({ type: 'restart' });
     import('@/lib/session').then((m) => m.clearSession());
     window.setTimeout(() => {
@@ -285,6 +192,7 @@ export function useChatFlow() {
 
   const activeQuestion = findActiveQuestion(messages, phase);
   const remaining = TOTAL_STEPS - answered.length;
+  const canProduce = hasRequiredCategories(answered);
   const progressText =
     phase === 'crisis'
       ? '先照顾好自己'
@@ -292,9 +200,9 @@ export function useChatFlow() {
         ? '正在为你写信…'
         : remaining <= 0
           ? '都聊完啦'
-          : answered.length >= MIN_ANSWERS_TO_GENERATE
-            ? '够写了'
-            : `还剩 ${remaining} 题`;
+          : canProduce
+            ? `已可出卡 · 还剩 ${remaining} 题`
+            : `还差 ${remaining} 题`;
   const progressPct = Math.min(100, Math.round((answered.length / TOTAL_STEPS) * 100));
 
   return {
@@ -310,4 +218,19 @@ export function useChatFlow() {
     generate,
     restart,
   };
+}
+
+/** 找到消息流中最近一条追问（供选项面板渲染） */
+function findActiveQuestion(
+  messages: ChatMessage[],
+  phase: string,
+): (ChatMessage & { kind: 'question'; question: Question }) | null {
+  if (phase !== 'asking') return null;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (m.role === 'ai' && m.kind === 'question') {
+      return m as ChatMessage & { kind: 'question'; question: Question };
+    }
+  }
+  return null;
 }

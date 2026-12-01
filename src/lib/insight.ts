@@ -1,3 +1,4 @@
+import { durationForAnswer } from './questions';
 import type {
   Answer,
   CategoryId,
@@ -44,6 +45,34 @@ function brief(text: string | undefined, max = 24): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+/** 按句读截断（R4-AC4）：长回答不硬切 30 字，优先停在标点处 */
+function excerpt(text: string, max = 30): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const marks = ['。', '！', '？', '；', '，', '、'];
+  const idx = Math.max(...marks.map((m) => head.lastIndexOf(m)));
+  if (idx >= 10) {
+    const mark = head[idx];
+    // 逗号/顿号/分号只断句，不收进引用片段
+    return mark === '，' || mark === '、' || mark === '；' ? head.slice(0, idx) : head.slice(0, idx + 1);
+  }
+  return `${head}…`;
+}
+
+/**
+ * R11：引用不得伪造。
+ * - 点选标签不是她说过的话 → 一律「你选的是「…」」；
+ * - 自由输入 ≥8 字才可写「你提到「…」」，短的写「你说「…」」；
+ * - 旧会话没有 source，按 picked === raw 兜底为点选。
+ */
+function cite(a: Answer | undefined, max = 30): string {
+  if (!a) return '';
+  const isPick = a.source ? a.source === 'pick' : a.picked === a.raw;
+  const fragment = excerpt(a.raw, max);
+  if (isPick) return `你选的是「${fragment}」`;
+  return a.raw.length >= 8 ? `你提到「${fragment}」` : `你说「${fragment}」`;
+}
+
 /** 能力类 → 方向匹配 -------------------------------------------------- */
 
 function buildContentDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
@@ -64,14 +93,13 @@ function buildContentDirection(answers: Answer[]): Omit<Direction, 'deep'> | nul
     '收纳',
   ]);
   if (!isContent) return null;
-  const quote = brief(cap.raw, 30);
   return {
-    title: '把「你会的那件事」做成每周更新的内容资产',
-    quote: `你提到「${quote}」——这正是别人愿意关注、甚至付费的起点。`,
+    title: '写 1 条 300 字笔记，今晚发出去',
+    action: '写 1 条 300 字笔记，今晚发出去',
+    quote: `${cite(cap)}——这正是别人愿意关注、甚至付费的起点。`,
     logic:
       '内容方向不靠囤货、不靠启动资金，最稳妥的验证方式是用你已有的技能持续输出，让需求自己找上门。',
-    verification:
-      '写 1 条 300 字笔记「这件事我是怎么做的」，今晚花 30 分钟发到小红书；明晚看有没有人回，回一条就够。',
+    verification: '写 1 条 300 字笔记，今晚发出去；明晚只看 1 个反馈，回 1 条就够。',
   };
 }
 
@@ -91,14 +119,13 @@ function buildServiceDirection(answers: Answer[]): Omit<Direction, 'deep'> | nul
     '上线',
   ]);
   if (!canServe) return null;
-  const quoteCap = brief(cap.raw, 26);
   return {
-    title: '把「你的能力 + 做成过的事」打包成 1 对 1 轻服务',
-    quote: `你说「${quoteCap}」，而且你确实把这件事做成过——这就是最有说服力的案例。`,
+    title: '写一句「我能帮谁解决什么」，发 5 个熟人',
+    action: '写一句「我能帮谁解决什么」，发 5 个熟人',
+    quote: `${cite(cap, 26)}，而且你确实把这件事做成过——这就是最有说服力的案例。`,
     logic:
       '服务型副业起步最快：不需要产品、不需要库存，你卖的是"你已经验证过的结果"，定价从结果出发。',
-    verification:
-      '发 1 条「我帮谁解决了什么问题」到朋友圈，今晚花 20 分钟，接 1 个低价名额；明晚看有没有人来问，来一个就够。',
+    verification: '写一句「我能帮谁解决什么」，发 5 个熟人；这周只接 1 单，交付后请他写一句评价。',
   };
 }
 
@@ -109,14 +136,13 @@ function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | nu
   const canTeach =
     goal !== undefined || hasAny(cap.raw, ['讲', '教', '带', '整理', '清楚', '复杂']);
   if (!canTeach) return null;
-  const quote = brief(cap.raw, 26);
   return {
-    title: '把「你走过的弯路」做成一套小班/付费练手课',
-    quote: `你对「${quote}」这件事有真实的体感，而"从 0 到 1 自己趟过来的人"恰恰是新手最愿意付费的人。`,
+    title: '拉 5 个人，约 30 分钟的小分享',
+    action: '拉 5 个人，约 30 分钟的小分享',
+    quote: `${cite(cap, 26)}——"从 0 到 1 自己趟过来的人"恰恰是新手最愿意付费的人。`,
     logic:
       '你的经验就是稀缺教材。教别人不需要你是行业专家，只需要你比对方多走半步，且讲得清楚。',
-    verification:
-      '发 1 条「我从零做好这件事的 3 个关键步骤」到朋友圈或小群，今晚花 30 分钟，末尾问一句「有人想听我讲 30 分钟吗」；明晚看有几个人举手。',
+    verification: '拉 5 个人，约 30 分钟的小分享；分享完收集 3 句反馈。',
   };
 }
 
@@ -134,14 +160,13 @@ function buildMakingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null
     '收藏',
   ]);
   if (!isMaking) return null;
-  const quote = brief(interest.raw, 26);
   return {
-    title: '把你的「小收藏/小手艺」变成有人愿意带回家的小作品',
-    quote: `你说自己在「${quote}」上能不知不觉投入很久——这种沉浸感就是产品的雏形。`,
+    title: '做 1 个样品，自然光拍 3 张照',
+    action: '做 1 个样品，自然光拍 3 张照',
+    quote: `${cite(interest, 26)}——这种沉浸感就是产品的雏形。`,
     logic:
       '小而美的手作/精选类产品，验证成本极低：一次小批量、一个小摊位或一篇图文就能试出真需求。',
-    verification:
-      '做出 1 个最小样品、拍 3 张照片，今晚花 30 分钟发到朋友圈问「这个要是卖，你会买吗」；明晚看有几个人说想买。',
+    verification: '做 1 个样品，自然光拍 3 张照；拿照片问 5 个人「愿不愿意买」。',
   };
 }
 
@@ -154,14 +179,13 @@ function buildHookupDirection(answers: Answer[]): Omit<Direction, 'deep'> | null
     ? hasAny(interest.raw, ['人', '听', '整理', '连接', '撮合'])
     : false;
   if (!hasNetwork && !isPeople) return null;
-  const quote = brief(resource.raw, 26);
   return {
-    title: '把你连接到的资源，做成「需求撮合」的信息服务',
-    quote: `你说「${quote}」——你手里握着别人够不着的连接点。`,
+    title: '写下 3 组「谁需要、谁能给」，挑 1 组',
+    action: '写下 3 组「谁需要、谁能给」，挑 1 组',
+    quote: `${cite(resource, 26)}——你手里握着别人够不着的连接点。`,
     logic:
       '撮合生意的本质是信息差：你认识对的人、了解真实需求，就能把"两边都在找人"变成"你中间牵线"的现金流。',
-    verification:
-      '发 1 句「最近在帮人对接，你需要什么、能提供什么，私信我」到朋友圈，今晚花 20 分钟；明晚看有几个人私信你。',
+    verification: '写下 3 组「谁需要、谁能给」，挑 1 组；撮合 1 次，让两边都说上话。',
   };
 }
 
@@ -183,14 +207,14 @@ function buildPivotDirection(answers: Answer[]): Omit<Direction, 'deep'> | null 
     : false;
   if (!wantsIncome && !hasBudget) return null;
   return {
-    title: '先跑一单「看得见进账」的小单子，建立正反馈',
+    title: '给最熟的人发消息，问要不要试一单',
+    action: '给最熟的人发消息，问要不要试一单',
     quote: time
-      ? `你希望「${brief(goal.raw, 20)}」，而你说时间上「${brief(time.raw, 26)}」——那第一步就该是一笔能快速闭环的小生意。`
-      : `你希望「${brief(goal.raw, 20)}」——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔能快速闭环的小生意。`,
+      ? `${cite(goal, 20)}，而${cite(time, 26)}——那第一步就该是一笔能快速闭环的小生意。`
+      : `${cite(goal, 20)}——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔能快速闭环的小生意。`,
     logic:
       '对想先看到钱的你来说，方向正确不如"这个礼拜就有回音"重要。从小单起步，边做边校准，比憋大招更靠谱。',
-    verification:
-      '发 1 个「限量 3 单」的小服务到熟人圈，今晚花 30 分钟把价格写清楚；明晚看有没有人下单，来 1 单就够。',
+    verification: '给最熟的人发消息，问要不要试一单；成交 1 笔，金额你说了算。',
   };
 }
 
@@ -252,30 +276,31 @@ function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'd
   const cap = getAnswer(answers, 'capability');
   const exp = getAnswer(answers, 'experience');
   const anchor = cap ?? exp;
-  const baseQuote = anchor ? brief(anchor.raw, 26) : fb('你擅长的事');
+  const citation = anchor ? cite(anchor, 26) : '你擅长的事';
   const fallbacks: Omit<Direction, 'deep'>[] = [
     {
-      title: '把「你擅长的小事」做成一个可被搜索到的招牌',
-      quote: `我们聊到的「${baseQuote}」值得被更多人看见——先从整理成一句话招牌开始。`,
+      title: '写一句 30 字的招牌，发朋友圈',
+      action: '写一句 30 字的招牌，发朋友圈',
+      quote: `${citation}——值得被更多人看见，先从整理成一句话招牌开始。`,
       logic:
         '大多数人缺的不是能力，是"别人知道你行"。先把招牌立起来，需求才会找上门。',
-      verification:
-        '写 1 条 30 字以内的招牌（帮谁、做什么、多久），今晚花 20 分钟发到朋友圈并置顶；明晚看有没有人来问。',
+      verification: '写一句 30 字的招牌，发朋友圈；这周收到 1 条真实回应。',
     },
     {
-      title: '从「你最熟的人群」里，找到第一个付费对象',
-      quote: `结合你刚才说的「${baseQuote}」，最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
+      title: '列出 10 个可能需要你帮忙的人',
+      action: '列出 10 个可能需要你帮忙的人',
+      quote: `${citation}——最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
       logic:
         '第一单往往来自熟人转介绍。与其海量曝光，不如精准服务好一个信任圈层，让口碑自己滚动。',
-      verification: '给 3 个最可能需要你帮忙的人各发一条消息，问一句「最近有什么卡住的」，今晚花 20 分钟；明晚看谁回了你。',
+      verification: '列出 10 个可能需要你帮忙的人；这周收到 1 条真实回应。',
     },
     {
-      title: '用「一周小实验」代替长期规划，先跑通最小闭环',
-      quote: `方向没那么玄乎，像你说的「${baseQuote}」——先让「有人买」这件事发生一次，你就知道答案了。`,
+      title: '定下「周一开始、周日复盘」这一件',
+      action: '定下「周一开始、周日复盘」这一件',
+      quote: `${citation}——先让「有人买」这件事发生一次，你就知道答案了。`,
       logic:
         'MVP 阶段不需要完美方案，一个最小动作就能同时验证需求、报价和你的执行意愿。',
-      verification:
-        '定下这周唯一的动作：做 1 件事、发到 1 个地方，今晚花 20 分钟；明晚看有没有人回应，有 1 条就算跑通。',
+      verification: '定下「周一开始、周日复盘」这一件；这周收到 1 条真实回应。',
     },
   ];
   return fallbacks[index] ?? fallbacks[0];
@@ -761,41 +786,26 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   const frust = getAnswer(answers, 'frustration');
   const ideal = getAnswer(answers, 'ideal');
 
-  const capText = brief(cap?.raw, 30) || fb('一些你自己习以为常的技能');
-  const expText = brief(exp?.raw, 30) || fb('做成了、也被看见过的事');
-  const interestText = brief(interest?.raw, 30) || fb('有自己沉浸的小世界');
-  const timeText = time?.raw ? brief(time.raw, 26) : fb('可以安排的时间');
-  const resourceText = brief(resource?.raw, 26) || fb('手头还没有特别的资源');
-  const goalText = brief(goal?.raw, 20) || fb('找到方向');
+  const capText = cap ? excerpt(cap.raw, 30) : fb('一些你自己习以为常的技能');
+  const goalText = goal ? excerpt(goal.raw, 20) : fb('找到方向');
   const frustText = brief(frust?.raw, 32) || fb('那件反复想起来、有点烦的小事');
   const idealText = brief(ideal?.raw, 28) || fb('你理想里的生活');
 
   const directions = generateDirections(answers);
 
+  // ①关于你：固定 3 段（能力 / 经历 / 烦恼）。三类都在门槛内，到卡时必有值；
+  // 不用兜底段补位（不拿程序写的句子冒充她的经历）。
   const aboutYou: string[] = [
     cap
-      ? `你不是没有能力，而是能力太「顺手」，顺手到你自己都不当回事。比如「${capText}」——这在很多人眼里，恰恰是稀缺的。`
-      : '你不是没有能力，只是还没人帮你把「你会的东西」翻译成别人愿意付费的语言。',
+      ? `你不是没有能力，而是能力太「顺手」，顺手到你自己都不当回事。${cite(cap, 30)}——这在很多人眼里，恰恰是稀缺的。`
+      : '',
     exp
-      ? `从经历的脉络看，你做了「${expText}」这样的事，而且是有结果、被看见的——这正是可以借力的杠杆。`
-      : '从经历的脉络看，你一直在认真做事，只是还没有人帮你把「做过的事」变成「可以讲的案例」。',
-    interest
-      ? `你还保留了「${interestText}」这样的兴趣。别小看它，方向往往就藏在「不坚持也愿意做」的事情里。`
-      : '你还保留着自己的兴趣小火苗。别小看它，方向往往藏在「不需要坚持也愿意做」的事里。',
-    time && resource
-      ? `时间上你说「${timeText}」，资源上「${resourceText}」——所以我挑的方向，尽量不用你额外押上太多启动成本。`
-      : time
-        ? `时间上你说「${timeText}」——所以我挑的方向都按这个时间量来排，不用你额外押上太多启动成本。`
-        : resource
-          ? `资源上「${resourceText}」——时间上你还没说，我先按每晚半小时给你排；方向尽量不用你额外押上启动成本。`
-          : '时间上你还没说，我先按每晚半小时给你排；方向也尽量不用你额外押上启动成本。',
+      ? `从经历的脉络看，${cite(exp, 30)}这样的事，而且是有结果、被看见的——这正是可以借力的杠杆。`
+      : '',
     frust
-      ? `我记住了你说的「${frustText}」。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
-      : '我不急着给你一个远大目标——这周，先把眼前的某个结，解开一点点就很好。',
-    ideal
-      ? `而往远处看，你理想里的日子是「${idealText}」。别觉得远——把「${capText}」做成一件能交付的小事，就是往那个方向推进了一天。`
-      : '至于未来长什么样，你可能还没完全想清楚——没关系，从一件能交付的小事开始，方向会边走边亮。',
-  ];
+      ? `我记住了${cite(frust, 32)}。方向不是让你去够很远的地方——这周，先帮你把眼前的这个结，解开一点点。`
+      : '',
+  ].filter(Boolean);
 
   const theme = goal
     ? `想要「${goalText}」的你，其实离第一步很近`
@@ -818,20 +828,19 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
     },
     directions,
     firstStep: {
-      // 不再让她「挑一个」：第 1 个方向替她挑好，动词开头，给时间点 + 动作 + 发到哪 + 多久
+      // 产品替她挑第 1 个方向；动作 ≤24 字、动词开头、写明发到哪（R4-AC5）
       action: directions[0]
-        ? directions[0].verification
-        : '写 300 字，把你最顺手的那件事讲清楚，今晚花 20 分钟发到一个有人看的地方。',
-      time: '一次做完，30 分钟以内。',
-      note: '有一条真实回应，就算这一步走成了。另外两个方向留在下面，随时可以换。',
+        ? directions[0].action
+        : '写 300 字，把你最顺手的那件事讲清楚，今晚发出去',
+      // 时长与第 3 题同源；同一块里只出现这一个分钟数
+      time: `预计 ${durationForAnswer(answers)} 分钟，一次做完。`,
+      note: '有 1 条真实回应，就算这周走成了。另外两个方向留在下面，随时可以换。',
     },
     whyThese: [
-      '三个方向都从你手里已有的东西出发——不用你现学一门新技能。',
-      '每一个都自带一个今晚就能做完的动作：不囤货、不押注，这周就能拿到一条真实反馈。',
-      frust
-        ? `其中一个，直接冲着你说的「${frustText}」去——不是套话，是贴着你的日子长出来的。`
-        : '其中一个，直接冲着你这周最放不下的那件事去——不是套话，是贴着你的日子长出来的。',
-    ].map(stripFallbackQuote),
+      '从你已有的东西出发——不用你现学一门新技能。',
+      '这周就能拿到一次反馈。',
+      '正对着你说的那件烦心事。',
+    ],
     createdAt: Date.now(),
   };
 }

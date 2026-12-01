@@ -38,6 +38,11 @@ export interface Answer {
   picked: string;
   /** 用户原始措辞（用于洞察卡引用） */
   raw: string;
+  /**
+   * 回答来源（R11）：点选标签不是她说过的话，不能写成「你提到」。
+   * 旧会话没有这个字段，按 picked === raw 兜底为点选。
+   */
+  source?: 'pick' | 'free_text';
 }
 
 /** 障碍类型：心理 / 现实 */
@@ -78,13 +83,16 @@ export interface DeepIdea {
 
 /** 洞察卡里的一个搞钱方向 */
 export interface Direction {
+  /** 方向标题（R13：动作句，不是「内容资产」这类行业词） */
   title: string;
   /** 引用用户原话 */
   quote: string;
   /** 为什么适合你 */
   logic: string;
-  /** 这周就能低成本验证的动作（这句话也进第一步） */
+  /** 这周就能低成本验证的动作（今晚做 1 件 + 明天看 1 个反馈） */
   verification: string;
+  /** 第一步的动作句：动词开头、≤24 字、只含一个动作、写明发到哪 */
+  action: string;
   /** 继续深入：10+ 条贴合用户处境的行动灵感 */
   deep: DeepIdea[];
   /** 呼应理想生活的一句话（平行世界锚点） */

@@ -1,7 +1,8 @@
-import type { Question } from './types';
+import type { Answer, CategoryId, Question } from './types';
 
 /**
- * 言心的六类追问题库。
+ * 言心的八道追问题库（v1.4 定稿题序）。
+ * 原则：写卡必需的信息排前四题（能力 → 经历 → 时间 → 烦恼），后四题只做加法。
  * MVP 用 mock 题库跑通流程，后续接入真实模型时替换为 LLM 生成的追问即可。
  */
 export const QUESTIONS: Question[] = [
@@ -29,6 +30,72 @@ export const QUESTIONS: Question[] = [
     placeholder: '例如：我很会做家常菜，也擅长把复杂事情讲清楚',
   },
   {
+    id: 'experience',
+    title: '这两年，有哪件事你做完之后，心里是踏实的？',
+    options: [
+      {
+        label: '把工作做出过成绩',
+        hint: '项目上线、业绩达标、被看见被认可',
+      },
+      {
+        label: '帮别人解决过实际问题',
+        hint: '朋友、家人、同事真的因为你省了事',
+      },
+      {
+        label: '从零自学掌握过新东西',
+        hint: '一个人啃下来一门技能或一件事',
+      },
+      {
+        label: '组织或带过一群人',
+        hint: '办过活动、带过小团队、组过局',
+      },
+    ],
+    placeholder: '例如：去年帮朋友公司理顺了整套小红书账号，数据翻了三倍',
+  },
+  {
+    id: 'time',
+    title: '这周你大概能挤出多少时间？按平时真实情况选就行。',
+    options: [
+      {
+        label: '每天 1 小时左右',
+        hint: '通勤、午休、睡前的时间',
+      },
+      {
+        label: '每天 2~3 小时',
+        hint: '晚上或早上有一段完整时间',
+      },
+      {
+        label: '周末集中一天',
+        hint: '平时忙，但周末能空出大半天',
+      },
+      {
+        label: '可以投入更多',
+        hint: '近一两个月时间很自由',
+      },
+    ],
+    placeholder: '例如：工作日晚上 8 点后基本都空着',
+  },
+  {
+    id: 'frustration',
+    title:
+      '最近有没有一件小事，你反复想起来、有点烦，又说不清为什么？随便说，说个大概就行。',
+    why: '你愿意说出的具体场景，是让方向真正「贴着你的日子」落地的锚点，这样生成的建议才不会空泛。',
+    options: [
+      {
+        label: '工作上：卡在一个决定，不知道该往哪走',
+      },
+      {
+        label: '钱上面：总觉得不够踏实，心里发慌',
+      },
+      {
+        label: '关系里：有件小事一直别扭，又说不出口',
+      },
+    ],
+    placeholder:
+      '例如：今年有个项目做完了，但没有一点成就感，我开始怀疑自己到底在职场里想要什么…',
+    freeTextPrimary: true,
+  },
+  {
     id: 'resource',
     title: '先不算钱——你手上现在马上能用的是什么？',
     options: [
@@ -50,29 +117,6 @@ export const QUESTIONS: Question[] = [
       },
     ],
     placeholder: '例如：我下班后基本自由，朋友里有很多创业者',
-  },
-  {
-    id: 'experience',
-    title: '再往回看看——过去这三年，哪段经历让你最有成就感？',
-    options: [
-      {
-        label: '把工作做出过成绩',
-        hint: '项目上线、业绩达标、被看见被认可',
-      },
-      {
-        label: '帮别人解决过实际问题',
-        hint: '朋友、家人、同事真的因为你省了事',
-      },
-      {
-        label: '从零自学掌握过新东西',
-        hint: '一个人啃下来一门技能或一件事',
-      },
-      {
-        label: '组织或带过一群人',
-        hint: '办过活动、带过小团队、组过局',
-      },
-    ],
-    placeholder: '例如：去年帮朋友公司理顺了整套小红书账号，数据翻了三倍',
   },
   {
     id: 'interest',
@@ -98,31 +142,8 @@ export const QUESTIONS: Question[] = [
     placeholder: '例如：我刷小红书收藏夹能逛一晚上，特别会找小众好物',
   },
   {
-    id: 'time',
-    title: '这周你大概能挤出多少时间？',
-    options: [
-      {
-        label: '每天 1 小时左右',
-        hint: '通勤、午休、睡前的时间',
-      },
-      {
-        label: '每天 2~3 小时',
-        hint: '晚上或早上有一段完整时间',
-      },
-      {
-        label: '周末集中一天',
-        hint: '平时忙，但周末能空出大半天',
-      },
-      {
-        label: '可以投入更多',
-        hint: '近一两个月时间很自由',
-      },
-    ],
-    placeholder: '例如：工作日晚上 8 点后基本都空着',
-  },
-  {
     id: 'goal',
-    title: '想问问你心里那个"想赚钱"的念头——你最希望它先带来什么？',
+    title: '说到钱这件事：如果它真做成了，你最先想看到的是什么？',
     options: [
       {
         label: '验证一个想法值不值得做',
@@ -142,26 +163,6 @@ export const QUESTIONS: Question[] = [
       },
     ],
     placeholder: '例如：先验证我的想法有没有人买单，再考虑要不要全职',
-  },
-  {
-    id: 'frustration',
-    title:
-      '也想听你说说，最近有没有一件小事，让你反复想起来、有点烦又有点说不清？不用想周全，说个大概就好。',
-    why: '你愿意说出的具体场景，是让方向真正「贴着你的日子」落地的锚点，这样生成的建议才不会空泛。',
-    options: [
-      {
-        label: '工作上：卡在一个决定，不知道该往哪走',
-      },
-      {
-        label: '钱上面：总觉得不够踏实，心里发慌',
-      },
-      {
-        label: '关系里：有件小事一直别扭，又说不出口',
-      },
-    ],
-    placeholder:
-      '例如：今年有个项目做完了，但没有一点成就感，我开始怀疑自己到底在职场里想要什么…',
-    freeTextPrimary: true,
   },
   {
     id: 'ideal',
@@ -190,5 +191,37 @@ export const QUESTIONS: Question[] = [
 
 export const TOTAL_STEPS = QUESTIONS.length;
 
-/** 已收集 >= 4 类信息就允许产出（不无限追问） */
-export const MIN_ANSWERS_TO_GENERATE = 4;
+/**
+ * 生成门槛：能力 + 经历 + 时间 + 烦恼四类齐全。
+ * 判定对象是类目（Set），不是答案数量——写成 answers.length >= 4 会在调序后错位。
+ */
+export const REQUIRED_CATEGORIES: readonly CategoryId[] = [
+  'capability',
+  'experience',
+  'time',
+  'frustration',
+];
+
+export function hasRequiredCategories(answers: Answer[]): boolean {
+  const got = new Set(answers.map((a) => a.category));
+  return REQUIRED_CATEGORIES.every((c) => got.has(c));
+}
+
+/**
+ * 「这周就做这一件」的时长档位（R4-AC5-6）：
+ * 第 3 题（时间）的选择决定 N——每天 1 小时左右 → 30；每天 2~3 小时 → 45；
+ * 周末集中一天 → 60；可以投入更多 → 45；自由输入/缺失 → 30。
+ */
+export const DURATION_BY_TIME: ReadonlyArray<{ match: string; minutes: number }> = [
+  { match: '周末集中一天', minutes: 60 },
+  { match: '每天 2~3 小时', minutes: 45 },
+  { match: '可以投入更多', minutes: 45 },
+  { match: '每天 1 小时左右', minutes: 30 },
+];
+
+export function durationForAnswer(answers: Answer[]): number {
+  const time = answers.find((a) => a.category === 'time');
+  if (!time) return 30;
+  const hit = DURATION_BY_TIME.find((d) => time.picked.includes(d.match) || time.raw.includes(d.match));
+  return hit?.minutes ?? 30;
+}

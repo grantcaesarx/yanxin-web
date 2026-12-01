@@ -12,7 +12,12 @@
     "start": "bash ./scripts/start.sh",
     "ts-check": "tsc -p tsconfig.json",
     "test:events": "tsx scripts/events-selftest.ts",
-    "validate": "pnpm dlx concurrently --group --names lint-tsc,lint-build,lint-style \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\""
+    "validate": "pnpm dlx concurrently --group --names lint-tsc,lint-build,lint-style \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\"",
+    "test:crisis": "tsx scripts/crisis-check.ts",
+    "test:invariants": "tsx scripts/invariants-check.ts",
+    "snapshot": "tsx scripts/snapshot-insight.ts",
+    "test:brand": "bash scripts/brand-check.sh",
+    "test:e2e-session": "node scripts/e2e-session.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.958.0",

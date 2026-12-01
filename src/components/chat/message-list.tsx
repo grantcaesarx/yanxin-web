@@ -50,7 +50,7 @@ export function MessageList({
                 <p className="text-[0.9rem] leading-6 text-ink">
                   嗨，我是言心。
                   <span className="mt-1 block text-muted-foreground">
-                    先不急着聊&quot;怎么赚钱&quot;，陪我聊聊你这几年攒下的本事。我不会追问太多，够用就好。
+                    先不聊怎么赚钱——我想听听你最近在忙什么、谁常来找你帮忙。想到哪说到哪就行，用不了几分钟。
                   </span>
                 </p>
               </div>

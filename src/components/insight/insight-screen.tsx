@@ -135,7 +135,7 @@ export function InsightScreen() {
               {/* 纸面微光 */}
               <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(rgb(58 45 34 / 12%) 1px, transparent 1px)', backgroundSize: '16px 16px' }} />
 
-              {/* ① 关于你 */}
+              {/* ① 关于你（固定 3 段：能力 / 经历 / 烦恼） */}
               <section className="relative border-b border-dashed border-ink-soft/25 pb-6">
                 <SectionTag index="01" label="关于你" icon={Heart} />
                 <h2 className="mt-3 font-serif text-[1.55rem] leading-snug font-semibold text-ink-soft">
@@ -150,45 +150,22 @@ export function InsightScreen() {
                 </div>
               </section>
 
-              {/* ② 这扇门的两边 */}
+              {/* ② 这周就做这一件（从第 4 位提到第 2 位） */}
               <section className="relative border-b border-dashed border-ink-soft/25 py-6">
-                <SectionTag index="02" label="这扇门的两边" icon={GitCompareArrows} />
-                <div className="mt-4 flex flex-col gap-3">
-                  <div className="rounded-2xl border border-ink-soft/15 bg-ink-soft/[0.045] p-4">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-env-dim">
-                      <span className="size-1.5 rounded-full bg-env-dim/50" />
-                      现在的你（还在夜里）
-                    </p>
-                    <ul className="mt-2.5 flex flex-col gap-2">
-                      {insight.twoYou.now.map((t) => (
-                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-ink-soft/70">
-                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-env-dim/40" />
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <p className="flex items-center justify-center gap-2 font-serif text-sm text-env-gold">
-                    <span className="h-px w-8 bg-env-gold/40" />
-                    你只差一个天亮
-                    <span className="h-px w-8 bg-env-gold/40" />
+                <SectionTag index="02" label="这周就做这一件" icon={Target} />
+                <div className="mt-4 rounded-2xl border border-env-seal-deep/30 bg-env-seal-deep/[0.06] p-4">
+                  <p className="font-serif text-lg font-semibold text-env-seal-deep">
+                    这周就做这一件
                   </p>
-
-                  <div className="rounded-2xl border border-env-gold/45 bg-gradient-to-b from-brand/10 to-gold/25 p-4 shadow-[0_8px_24px_-14px_rgb(240_101_74/0.4)]">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-env-seal-deep">
-                      <span className="size-1.5 rounded-full bg-env-seal-deep" />
-                      门后的你（天亮了）
-                    </p>
-                    <ul className="mt-2.5 flex flex-col gap-2">
-                      {insight.twoYou.future.map((t) => (
-                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-ink-soft/85">
-                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-env-seal-deep/70" />
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <p className="mt-2.5 text-[0.88rem] leading-6 text-ink-soft/90">
+                    {insight.firstStep.action}
+                  </p>
+                  <p className="mt-2 text-[0.82rem] leading-6 text-ink-soft/75">
+                    {insight.firstStep.time}
+                  </p>
+                  <p className="mt-2.5 text-[0.78rem] leading-5 text-env-dim">
+                    {insight.firstStep.note}
+                  </p>
                 </div>
               </section>
 
@@ -234,28 +211,51 @@ export function InsightScreen() {
                 </div>
               </section>
 
-              {/* ④ 这周能做的第一步 */}
+              {/* ④ 这扇门的两边（从第 2 位移到方向之后当回声） */}
               <section className="relative border-b border-dashed border-ink-soft/25 py-6">
-                <SectionTag index="04" label="这周能做的第一步" icon={Target} />
-                <div className="mt-4 rounded-2xl border border-env-seal-deep/30 bg-env-seal-deep/[0.06] p-4">
-                  <p className="font-serif text-lg font-semibold text-env-seal-deep">
-                    这周就做这一件
+                <SectionTag index="04" label="这扇门的两边" icon={GitCompareArrows} />
+                <div className="mt-4 flex flex-col gap-3">
+                  <div className="rounded-2xl border border-ink-soft/15 bg-ink-soft/[0.045] p-4">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-env-dim">
+                      <span className="size-1.5 rounded-full bg-env-dim/50" />
+                      现在的你（还在夜里）
+                    </p>
+                    <ul className="mt-2.5 flex flex-col gap-2">
+                      {insight.twoYou.now.map((t) => (
+                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-ink-soft/70">
+                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-env-dim/40" />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <p className="flex items-center justify-center gap-2 font-serif text-sm text-env-gold">
+                    <span className="h-px w-8 bg-env-gold/40" />
+                    你只差一个天亮
+                    <span className="h-px w-8 bg-env-gold/40" />
                   </p>
-                  <p className="mt-2.5 text-[0.88rem] leading-6 text-ink-soft/90">
-                    {insight.firstStep.action}
-                  </p>
-                  <p className="mt-2 text-[0.82rem] leading-6 text-ink-soft/75">
-                    {insight.firstStep.time}
-                  </p>
-                  <p className="mt-2.5 text-[0.78rem] leading-5 text-env-dim">
-                    {insight.firstStep.note}
-                  </p>
+
+                  <div className="rounded-2xl border border-env-gold/45 bg-gradient-to-b from-brand/10 to-gold/25 p-4 shadow-[0_8px_24px_-14px_rgb(240_101_74/0.4)]">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-env-seal-deep">
+                      <span className="size-1.5 rounded-full bg-env-seal-deep" />
+                      门后的你（天亮了）
+                    </p>
+                    <ul className="mt-2.5 flex flex-col gap-2">
+                      {insight.twoYou.future.map((t) => (
+                        <li key={t} className="flex items-start gap-2 text-[0.8rem] leading-5 text-ink-soft/85">
+                          <span className="mt-[0.55em] size-1 shrink-0 rounded-full bg-env-seal-deep/70" />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </section>
 
-              {/* ⑤ 选型逻辑 */}
-              <section className="relative border-b border-dashed border-ink-soft/25 py-6">
-                <SectionTag index="05" label="为什么是这 3 个方向" icon={ListChecks} />
+              {/* ⑤ 选型逻辑（3 条） */}
+              <section className="relative py-6">
+                <SectionTag index="05" label="为什么是这三个" icon={ListChecks} />
                 <ul className="mt-4 flex flex-col gap-2.5">
                   {insight.whyThese.map((w) => (
                     <li key={w} className="flex items-start gap-2.5 text-[0.85rem] leading-6 text-ink-soft/85">
@@ -264,33 +264,6 @@ export function InsightScreen() {
                     </li>
                   ))}
                 </ul>
-              </section>
-
-              {/* ⑥ 继续深入钩子 */}
-              <section className="relative pt-6">
-                <SectionTag index="06" label="还想走得更远" icon={Sparkles} />
-                <p className="mt-3 text-[0.82rem] leading-6 text-env-dim">
-                  每个方向下面都藏着 10+ 条贴着你的行动灵感。
-                  挑一个最心动的，点开看看怎么走得更远：
-                </p>
-                <div className="mt-3 flex flex-col gap-2">
-                  {insight.directions.map((dir, i) => (
-                    <button
-                      key={dir.title}
-                      type="button"
-                      onClick={() => setActiveDir(dir)}
-                      className="flex w-full items-center justify-between gap-2 rounded-2xl border border-ink-soft/15 bg-env-card px-4 py-3 text-left transition hover:border-env-seal-deep/50 hover:bg-env-seal-deep/5 active:scale-[0.99]"
-                    >
-                      <span className="min-w-0 text-[0.85rem] font-medium text-ink-soft">
-                        <span className="mr-2 font-serif text-env-seal-deep tabular-nums">
-                          {i + 1}
-                        </span>
-                        <span className="truncate">{dir.title}</span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-env-seal-deep/70" />
-                    </button>
-                  ))}
-                </div>
               </section>
 
               {/* 落款 */}
