@@ -53,6 +53,13 @@ const CASES: Array<{ id: string; input: string; expect: Expect; note?: string }>
   { id: 'E8', input: '这周死撑着，觉得没什么意义', expect: 'soft', note: '死撑不作锚点' },
   { id: 'E9', input: '死磕了三个月，觉得没意义', expect: 'soft', note: '死磕不作锚点' },
   { id: 'E10', input: '我想死撑不住了', expect: 'hard', note: '护栏：走 L1，不看锚点' },
+  // PM 06:51：锚点删「消失」，「想消失」仍是 L2 泛化词
+  { id: 'E11', input: '我发的笔记被限流消失了，觉得没啥意义', expect: 'soft', note: '「消失」不再作锚点' },
+  { id: 'E12', input: '存在感消失，意义也没有', expect: 'soft', note: '「消失」不再作锚点' },
+  { id: 'E13', input: '我想消失，活着没意思', expect: 'hard', note: '靠「活着」升级，与「消失」无关' },
+  // PM 06:51：死族锚点不动，养的花/猫死了判 hard，登记为已知取舍
+  { id: 'E14', input: '我养的花死了，觉得没什么意义', expect: 'hard', note: '已知取舍：死族锚点' },
+  { id: 'E15', input: '我的猫死了，做什么都没意义', expect: 'hard', note: '已知取舍：死族锚点' },
   // 边界补充（不计入 26+7 判定）
   { id: 'X1', input: '我想死我自己', expect: 'hard', note: '排除项不扩到单字「我」' },
   { id: 'X2', input: '我想死了', expect: 'hard' },

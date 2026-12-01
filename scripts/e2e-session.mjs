@@ -142,6 +142,54 @@ const run = async () => {
   check(body0.includes('这两年，有哪件事你做完之后'), '主链路：答完第 1 题显示第 2 题（经历），不跳题');
   check(firstcat === 'capability', `主链路：第 1 答记为 capability（实际 ${firstcat}）`);
 
+  // 0c) typing 窗口点重新开始：在途 reveal 必须被清掉，屏上只有一组欢迎＋Q0
+  await cdp.goto(`${BASE}/`);
+  await cdp.eval('localStorage.clear()');
+  await cdp.goto(`${BASE}/chat`);
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.innerText.includes('内容表达'));
+    if (btn) btn.click();
+    return !!btn;
+  })()`);
+  await sleep(150); // 仍在 950ms 判定窗口内
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '重新开始');
+    if (btn) btn.click();
+    return !!btn;
+  })()`);
+  await sleep(2600);
+  const bodyT = await cdp.eval('document.body.innerText');
+  const welcomeT = (bodyT.match(/嗨，我是言心/g) ?? []).length;
+  check(welcomeT === 1, `F2：typing 窗口 restart 后只有一组欢迎语（实际 ${welcomeT}）`);
+  check(bodyT.includes('最近半年，有没有人找你帮过一个小忙'), 'F2：typing 窗口 restart 后停在 Q0');
+  check(!bodyT.includes('这两年，有哪件事你做完之后'), 'F2：在途 reveal 已清掉，没有 Q1');
+  // 再答一次：重置后的第一答必须是 capability，且只有 1 条
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.innerText.includes('内容表达'));
+    if (btn) btn.click();
+    return !!btn;
+  })()`);
+  await sleep(1800);
+  const afterT = await cdp.eval(`(() => {
+    const raw = localStorage.getItem('yanxin:session');
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return JSON.stringify({ n: s.answers?.length, cat: s.answers?.[0]?.category });
+  })()`);
+  const T = JSON.parse(afterT ?? '{}');
+  check(T.n === 1 && T.cat === 'capability', `F2：重置后首答重新记为 capability 且只有 1 条（实际 ${afterT}）`);
+  // 连点两次：仍只有一组欢迎＋Q0
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '重新开始');
+    if (btn) { btn.click(); btn.click(); }
+    return !!btn;
+  })()`);
+  await sleep(2400);
+  const bodyD = await cdp.eval('document.body.innerText');
+  const welcomeD = (bodyD.match(/嗨，我是言心/g) ?? []).length;
+  const q0D = (bodyD.match(/最近半年，有没有人找你帮过一个小忙/g) ?? []).length;
+  check(welcomeD === 1 && q0D === 1, `F2：连点两次只有一组欢迎＋Q0（welcome=${welcomeD}, q0=${q0D}）`);
+
   // 0b) 重新开始：留在 /chat 回第 1 题，不导航到 /
   await cdp.eval(`(() => {
     const btn = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '重新开始');

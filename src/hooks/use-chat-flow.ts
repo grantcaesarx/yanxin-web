@@ -185,6 +185,9 @@ export function useChatFlow() {
    * 不再 `window.location.href='/'`——那是整页跳转，会丢掉对话页且打断埋点上下文。
    */
   const restart = useCallback(() => {
+    // 先清掉在途定时器（typing 窗口里点重新开始，不能在 reset 后再补一条 reveal）
+    timerRef.current.forEach((t) => window.clearTimeout(t));
+    timerRef.current = [];
     clearSession();
     resetUid();
     noticeShownRef.current = false;

@@ -131,7 +131,6 @@ function buildServiceDirection(answers: Answer[]): Omit<Direction, 'deep'> | nul
 
 function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
   const cap = getAnswer(answers, 'capability');
-  const goal = getAnswer(answers, 'goal');
   if (!cap) return null;
   // 只有能力本身带「讲得清」的迹象才算教学方向；单有目标不等于会教。
   // 这也让「想先看到钱」的 pivot 分支真正可选（否则 teaching 先占位，pivot 永远轮不到）。
