@@ -83,7 +83,9 @@ export interface DeepIdea {
 
 /** 洞察卡里的一个搞钱方向 */
 export interface Direction {
-  /** 方向标题（R13：动作句，不是「内容资产」这类行业词） */
+  /** 方向 key（R14：content/service/teaching/making/hookup/pivot） */
+  key: 'content' | 'service' | 'teaching' | 'making' | 'hookup' | 'pivot';
+  /** 方向标题（R13：动作句；第 1 位是 R16.2 那一格的原文） */
   title: string;
   /** 引用用户原话 */
   quote: string;
@@ -93,6 +95,8 @@ export interface Direction {
   verification: string;
   /** 第一步的动作句：动词开头、≤24 字、只含一个动作、写明发到哪 */
   action: string;
+  /** 判据里的验证物（R16.1：由方向定，如「1 条回应」「1 笔小单成交」） */
+  firstStepProof: string;
   /** 继续深入：10+ 条贴合用户处境的行动灵感 */
   deep: DeepIdea[];
   /** 呼应理想生活的一句话（平行世界锚点） */
@@ -106,6 +110,7 @@ export type ChatMessage =
   | { id: string; role: 'ai'; kind: 'produce'; text: string }
   | { id: string; role: 'ai'; kind: 'crisis' }
   | { id: string; role: 'ai'; kind: 'notice'; text: string }
+  | { id: string; role: 'ai'; kind: 'routing'; text: string }
   | { id: string; role: 'ai'; kind: 'closing'; text: string }
   | { id: string; role: 'user'; kind: 'answer'; text: string };
 

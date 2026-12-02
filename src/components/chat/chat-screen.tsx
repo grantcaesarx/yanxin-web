@@ -72,8 +72,10 @@ export function ChatScreen() {
             generating={phase === 'generating'}
             activeQuestion={flow.activeQuestion}
             crisisMode={phase === 'crisis'}
+            routingPending={flow.routingPending}
             onPick={flow.onPick}
             onFreeText={flow.onFreeText}
+            onRouting={flow.onRouting}
             onGenerate={flow.generate}
           />
         </main>
@@ -82,7 +84,7 @@ export function ChatScreen() {
       {phase === 'generating' ? (
         <GenerateOverlay
           onDone={() => {
-            const insight = createInsightFromAnswers(flow.answered);
+            const insight = createInsightFromAnswers(flow.answered, flow.routing ?? undefined);
             saveSession({ insight });
             router.push('/insight');
           }}

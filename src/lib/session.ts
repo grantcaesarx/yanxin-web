@@ -15,6 +15,8 @@ export interface SessionData {
   insight: Insight | null;
   /** 硬停过：restore 时直接进 crisis 态，不追问，也不把危机句当卡面输入 */
   crisis: boolean;
+  /** R15 分流题的选择：不写进 answers[]，只记在 session 上 */
+  routing: 'money' | 'craft' | null;
   updatedAt: number;
 }
 
@@ -59,6 +61,7 @@ export function loadSession(): SessionData | null {
         answers?: unknown;
         insight?: unknown;
         crisis?: unknown;
+        routing?: unknown;
         updatedAt?: unknown;
       };
       if (
@@ -72,6 +75,8 @@ export function loadSession(): SessionData | null {
           answers: parsed.answers as Answer[],
           insight: (parsed.insight ?? null) as Insight | null,
           crisis: parsed.crisis === true,
+          routing:
+            parsed.routing === 'money' || parsed.routing === 'craft' ? parsed.routing : null,
           updatedAt: parsed.updatedAt,
         };
       }
@@ -103,6 +108,7 @@ export function loadSession(): SessionData | null {
       answers,
       insight,
       crisis: false,
+      routing: null,
       updatedAt: Date.now(),
     };
     // 直接写，不能再调 saveSession：saveSession 会回头读 loadSession，
@@ -124,12 +130,13 @@ export function saveSession(data: Partial<Omit<SessionData, 'version' | 'updated
   if (typeof window === 'undefined') return;
   const prev = loadSession();
   const next: SessionData = {
-    ...(prev ?? { answers: [], insight: null, crisis: false }),
+    ...(prev ?? { answers: [], insight: null, crisis: false, routing: null }),
     version: SESSION_VERSION,
     updatedAt: Date.now(),
     ...(data.answers !== undefined ? { answers: data.answers } : {}),
     ...(data.insight !== undefined ? { insight: data.insight } : {}),
     ...(data.crisis !== undefined ? { crisis: data.crisis } : {}),
+    ...(data.routing !== undefined ? { routing: data.routing } : {}),
   };
   writeRaw(SESSION_KEY, JSON.stringify(next));
 }

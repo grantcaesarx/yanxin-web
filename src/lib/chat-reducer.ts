@@ -7,6 +7,10 @@ export type ChatPhase = 'asking' | 'crisis' | 'generating';
 /** 生成入口的文案（v1.4 定稿：不再劝她"再聊两句"） */
 export const PRODUCE_TEXT = '这些够我写一张卡了。';
 
+/** R15.2 文案定稿（不改字，不加 hint、不做解释） */
+export const ROUTING_QUESTION = '这一版，你更想先要哪一种？';
+export const ROUTING_OPTIONS = ['先快速变现', '先攒作品和经验'] as const;
+
 export const CLOSING_TEXT =
   '8 个问题都聊完啦，谢谢你这么坦诚。我现在就把你刚才说的，变成这张只属于你的卡——稍等我一下。';
 
@@ -19,6 +23,8 @@ export interface ChatState {
   produced: boolean;
   /** 是否从历史会话恢复 */
   restored: boolean;
+  /** R15 分流题是否正在等用户作答 */
+  routingPending: boolean;
 }
 
 export type ChatAction =
@@ -26,6 +32,8 @@ export type ChatAction =
   | { type: 'welcome' }
   | { type: 'user-answer'; answer: Answer; text: string }
   | { type: 'reveal'; crisis?: boolean; notice?: string; produce?: boolean; next?: Question | null; closing?: string | null }
+  | { type: 'ask-routing' }
+  | { type: 'routing-answer'; text: string }
   | { type: 'generate' }
   | { type: 'restart' };
 
@@ -36,6 +44,7 @@ export const EMPTY_STATE: ChatState = {
   phase: 'asking',
   produced: false,
   restored: false,
+  routingPending: false,
 };
 
 let seq = 0;
@@ -122,8 +131,28 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         produced: state.produced || Boolean(action.produce),
       };
     }
+    case 'ask-routing':
+      // R15.3：一条消息气泡 + 两个选项按钮，与第 1–8 题同控件；没有题号、没有进度
+      return {
+        ...state,
+        messages: [
+          ...state.messages,
+          { id: uid(), role: 'ai', kind: 'routing', text: ROUTING_QUESTION },
+        ],
+        routingPending: true,
+      };
+    case 'routing-answer':
+      return {
+        ...state,
+        messages: [
+          ...state.messages,
+          { id: uid(), role: 'user', kind: 'answer', text: action.text },
+        ],
+        routingPending: false,
+        typing: true,
+      };
     case 'generate':
-      return { ...state, phase: 'generating' };
+      return { ...state, phase: 'generating', routingPending: false };
     case 'restart':
       return { ...EMPTY_STATE };
     default:

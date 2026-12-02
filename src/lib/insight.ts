@@ -1,4 +1,19 @@
 import { durationForAnswer } from './questions';
+import { excerpt } from './text';
+import {
+  rankedDirections,
+  tierForAnswer,
+  type DirectionKey,
+  type Routing,
+} from './direction-score';
+import {
+  ACTION_GRID,
+  FALLBACK_ORDER,
+  FALLBACK_TITLES,
+  buildCriteria,
+  sceneName,
+  type ActionRowKey,
+} from './direction-actions';
 import type {
   Answer,
   CategoryId,
@@ -45,20 +60,6 @@ function brief(text: string | undefined, max = 24): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** 按句读截断（R4-AC4）：长回答不硬切 30 字，优先停在标点处 */
-function excerpt(text: string, max = 30): string {
-  if (text.length <= max) return text;
-  const head = text.slice(0, max);
-  const marks = ['。', '！', '？', '；', '，', '、'];
-  const idx = Math.max(...marks.map((m) => head.lastIndexOf(m)));
-  if (idx >= 10) {
-    const mark = head[idx];
-    // 逗号/顿号/分号只断句，不收进引用片段
-    return mark === '，' || mark === '、' || mark === '；' ? head.slice(0, idx) : head.slice(0, idx + 1);
-  }
-  return `${head}…`;
-}
-
 /**
  * R11：引用不得伪造。
  * - 点选标签不是她说过的话 → 一律「你选的是「…」」；
@@ -73,237 +74,165 @@ function cite(a: Answer | undefined, max = 30): string {
   return a.raw.length >= 8 ? `你提到「${fragment}」` : `你说「${fragment}」`;
 }
 
-/** 能力类 → 方向匹配 -------------------------------------------------- */
+/** 方向文案（R13 定稿标题；第 1 位的标题由 R16.2 那一格决定） ------------ */
 
-function buildContentDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const cap = getAnswer(answers, 'capability');
-  if (!cap) return null;
-  const isContent = hasAny(cap.raw, [
-    '写',
-    '剪',
-    '拍照',
-    '摄',
-    '海报',
-    '设计',
-    '内容',
-    '讲',
-    '表达',
-    '菜',
-    '烘焙',
-    '收纳',
-  ]);
-  if (!isContent) return null;
-  return {
-    title: '写 1 条 300 字笔记，今晚发出去',
-    action: '写 1 条 300 字笔记，今晚发出去',
-    quote: `${cite(cap)}——这正是别人愿意关注、甚至付费的起点。`,
+interface DirectionCopy {
+  title: string;
+  quote: string;
+  logic: string;
+}
+
+/** 引用原话；缺失时用占位短语（stripFallbackQuote 会把引号去掉） */
+function quoteOf(anchor: Answer | undefined, placeholder: string, tail: string, max = 30): string {
+  const cited = cite(anchor, max);
+  return cited ? `${cited}——${tail}` : `${fb(placeholder)}——${tail}`;
+}
+
+const DIRECTION_COPY: Record<DirectionKey, (answers: Answer[]) => DirectionCopy> = {
+  content: (answers) => ({
+    title: '每周发 1 条你拿手的东西，等需要的人找上门',
+    quote: quoteOf(
+      getAnswer(answers, 'capability'),
+      '你顺手就会的那件事',
+      '这正是别人愿意关注、甚至付费的起点。',
+    ),
     logic:
       '内容方向不靠囤货、不靠启动资金，最稳妥的验证方式是用你已有的技能持续输出，让需求自己找上门。',
-    verification: '写 1 条 300 字笔记，今晚发出去；明晚只看 1 个反馈，回 1 条就够。',
-  };
-}
-
-function buildServiceDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const cap = getAnswer(answers, 'capability');
-  const exp = getAnswer(answers, 'experience');
-  if (!cap || !exp) return null;
-  const canServe = hasAny(exp.raw, [
-    '帮',
-    '解决',
-    '朋友',
-    '客户',
-    '带动',
-    '数据',
-    '完成',
-    '成绩',
-    '上线',
-  ]);
-  if (!canServe) return null;
-  return {
-    title: '写一句「我能帮谁解决什么」，发 5 个熟人',
-    action: '写一句「我能帮谁解决什么」，发 5 个熟人',
-    quote: `${cite(cap, 26)}，而且你确实把这件事做成过——这就是最有说服力的案例。`,
+  }),
+  service: (answers) => ({
+    title: '给 3 个熟人做一次付费的小服务',
+    quote: quoteOf(
+      getAnswer(answers, 'capability'),
+      '你做成过的那件事',
+      '，而且你确实把这件事做成过——这就是最有说服力的案例。',
+      26,
+    ),
     logic:
       '服务型副业起步最快：不需要产品、不需要库存，你卖的是"你已经验证过的结果"，定价从结果出发。',
-    verification: '写一句「我能帮谁解决什么」，发 5 个熟人；这周只接 1 单，交付后请他写一句评价。',
-  };
-}
-
-function buildTeachingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const cap = getAnswer(answers, 'capability');
-  if (!cap) return null;
-  // 只有能力本身带「讲得清」的迹象才算教学方向；单有目标不等于会教。
-  // 这也让「想先看到钱」的 pivot 分支真正可选（否则 teaching 先占位，pivot 永远轮不到）。
-  const canTeach = hasAny(cap.raw, ['讲', '教', '带', '整理', '清楚', '复杂']);
-  if (!canTeach) return null;
-  return {
-    title: '拉 5 个人，约 30 分钟的小分享',
-    action: '拉 5 个人，约 30 分钟的小分享',
-    quote: `${cite(cap, 26)}——"从 0 到 1 自己趟过来的人"恰恰是新手最愿意付费的人。`,
+  }),
+  teaching: (answers) => ({
+    title: '给 5 个人讲 30 分钟，把你会的那件事教明白',
+    quote: quoteOf(
+      getAnswer(answers, 'capability'),
+      '你趟过的那条路',
+      '"从 0 到 1 自己趟过来的人"恰恰是新手最愿意付费的人。',
+      26,
+    ),
     logic:
       '你的经验就是稀缺教材。教别人不需要你是行业专家，只需要你比对方多走半步，且讲得清楚。',
-    verification: '拉 5 个人，约 30 分钟的小分享；分享完收集 3 句反馈。',
-  };
-}
-
-function buildMakingDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const interest = getAnswer(answers, 'interest');
-  if (!interest) return null;
-  const isMaking = hasAny(interest.raw, [
-    '动手',
-    '烘焙',
-    '手工',
-    '改造',
-    '设计',
-    '做东西',
-    '好物',
-    '收藏',
-  ]);
-  if (!isMaking) return null;
-  return {
-    title: '做 1 个样品，自然光拍 3 张照',
-    action: '做 1 个样品，自然光拍 3 张照',
-    quote: `${cite(interest, 26)}——这种沉浸感就是产品的雏形。`,
+  }),
+  making: (answers) => ({
+    title: '先做 3 个小样品，问 5 个人愿不愿意买',
+    quote: quoteOf(
+      getAnswer(answers, 'interest'),
+      '你愿意动手的那件事',
+      '这种沉浸感就是产品的雏形。',
+      26,
+    ),
     logic:
       '小而美的手作/精选类产品，验证成本极低：一次小批量、一个小摊位或一篇图文就能试出真需求。',
-    verification: '做 1 个样品，自然光拍 3 张照；拿照片问 5 个人「愿不愿意买」。',
-  };
-}
-
-function buildHookupDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const resource = getAnswer(answers, 'resource');
-  const interest = getAnswer(answers, 'interest');
-  if (!resource) return null;
-  const hasNetwork = hasAny(resource.raw, ['人脉', '圈子', '朋友', '社群', '创业者']);
-  const isPeople = interest
-    ? hasAny(interest.raw, ['人', '听', '整理', '连接', '撮合'])
-    : false;
-  if (!hasNetwork && !isPeople) return null;
-  return {
-    title: '写下 3 组「谁需要、谁能给」，挑 1 组',
-    action: '写下 3 组「谁需要、谁能给」，挑 1 组',
-    quote: `${cite(resource, 26)}——你手里握着别人够不着的连接点。`,
+  }),
+  hookup: (answers) => ({
+    title: '给两个互相需要的人牵一次线',
+    quote: quoteOf(
+      getAnswer(answers, 'resource'),
+      '你身边那些彼此需要的人',
+      '你手里握着别人够不着的连接点。',
+      26,
+    ),
     logic:
       '撮合生意的本质是信息差：你认识对的人、了解真实需求，就能把"两边都在找人"变成"你中间牵线"的现金流。',
-    verification: '写下 3 组「谁需要、谁能给」，挑 1 组；撮合 1 次，让两边都说上话。',
-  };
-}
-
-function buildPivotDirection(answers: Answer[]): Omit<Direction, 'deep'> | null {
-  const goal = getAnswer(answers, 'goal');
-  const time = getAnswer(answers, 'time');
-  if (!goal) return null;
-  const wantsIncome = hasAny(goal.raw, [
-    '副业',
-    '收入',
-    '赚钱',
-    '进账',
-    '报价',
-    '付费',
-    '买单',
-  ]);
-  const hasBudget = time
-    ? hasAny(time.raw, ['更多', '自由', '2~3', '大半天'])
-    : false;
-  if (!wantsIncome && !hasBudget) return null;
-  return {
-    title: '给最熟的人发消息，问要不要试一单',
-    action: '给最熟的人发消息，问要不要试一单',
-    quote: time
-      ? `${cite(goal, 20)}，而${cite(time, 26)}——那第一步就该是一笔今晚就能开张的小生意。`
-      : `${cite(goal, 20)}——时间上你还没说，所以我按「每晚半小时」给你排，第一步就是一笔今晚就能开张的小生意。`,
+  }),
+  pivot: (answers) => ({
+    title: '这周先成交一笔小单，把流程跑一遍',
+    quote: quoteOf(
+      getAnswer(answers, 'goal'),
+      '你想先看到的那笔钱',
+      '第一步就该是一笔今晚就能开张的小生意。',
+      20,
+    ),
     logic:
       '对想先看到钱的你来说，方向正确不如"这个礼拜就有回音"重要。从小单起步，边做边校准，比憋大招更靠谱。',
-    verification: '给最熟的人发消息，问要不要试一单；成交 1 笔，金额你说了算。',
-  };
+  }),
+};
+
+type FallbackKey = 'fallback_badge' | 'fallback_people' | 'fallback_test';
+
+const FALLBACK_COPY: Record<FallbackKey, (answers: Answer[]) => DirectionCopy> = {
+  fallback_badge: (answers) => ({
+    title: FALLBACK_TITLES.fallback_badge,
+    quote: `${fallbackCitation(answers)}——值得被更多人看见，先从整理成一句话招牌开始。`,
+    logic: '大多数人缺的不是能力，是"别人知道你行"。先把招牌立起来，需求才会找上门。',
+  }),
+  fallback_people: (answers) => ({
+    title: FALLBACK_TITLES.fallback_people,
+    quote: `${fallbackCitation(answers)}——最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
+    logic: '第一单往往来自熟人转介绍。与其海量曝光，不如精准服务好一个信任圈层，让口碑自己滚动。',
+  }),
+  fallback_test: (answers) => ({
+    title: FALLBACK_TITLES.fallback_test,
+    quote: `${fallbackCitation(answers)}——先让「有人买」这件事发生一次，你就知道答案了。`,
+    logic: 'MVP 阶段不需要完美方案，一个最小动作就能同时验证需求、报价和你的执行意愿。',
+  }),
+};
+
+function fallbackCitation(answers: Answer[]): string {
+  const anchor = getAnswer(answers, 'capability') ?? getAnswer(answers, 'experience');
+  return anchor ? cite(anchor, 26) : fb('你擅长的事');
 }
 
-/** 方向组合 ---------------------------------------------------------- */
+/** 兜底方向借用哪一套深挖灵感 */
+const FALLBACK_DEEP_KEYS: Record<FallbackKey, DirectionKey> = {
+  fallback_badge: 'content',
+  fallback_people: 'hookup',
+  fallback_test: 'pivot',
+};
 
-export type DirectionKey = 'content' | 'service' | 'teaching' | 'making' | 'hookup' | 'pivot';
-
-/** fallback 方向分别借用哪一套深挖灵感最贴切 */
-const FALLBACK_KEYS: DirectionKey[] = ['content', 'hookup', 'pivot'];
-
-export function generateDirections(answers: Answer[]): Direction[] {
-  const builders: {
-    key: DirectionKey;
-    build: (answers: Answer[]) => Omit<Direction, 'deep'> | null;
-  }[] = [
-    { key: 'content', build: buildContentDirection },
-    { key: 'service', build: buildServiceDirection },
-    { key: 'teaching', build: buildTeachingDirection },
-    { key: 'making', build: buildMakingDirection },
-    { key: 'hookup', build: buildHookupDirection },
-    { key: 'pivot', build: buildPivotDirection },
-  ];
-
+/**
+ * 方向组合（R14）：按权重表打分取前 3，同分按固定顺序保序；
+ * 兜底只在候选 < 3 时启用（R14.2-4）。
+ */
+export function generateDirections(answers: Answer[], routing?: Routing): Direction[] {
+  const tier = tierForAnswer(answers);
+  const scene = sceneName(answers);
   const ideal = getAnswer(answers, 'ideal');
   const idealText = brief(ideal?.raw, 26) || fb('你理想里的生活');
   const idealEcho = `这个方向，会带你一步步走近：「${idealText}」`;
 
-  const picked: Direction[] = [];
-  for (const { key, build } of builders) {
-    const base = build(answers);
-    if (base) {
-      picked.push({
-        ...base,
-        // 同一句「会带你走近…」只在第 1 个方向下说一次，三处重复会读成模板
-        idealEcho: picked.length === 0 ? idealEcho : undefined,
-        deep: buildDeepIdeas(key, answers),
-      });
-      if (picked.length >= 3) break;
-    }
+  const picks = rankedDirections(answers, routing).slice(0, 3);
+  const slots: Array<{ key?: DirectionKey; fallback?: FallbackKey }> = picks.map((p) => ({
+    key: p.key,
+  }));
+  for (const fallback of FALLBACK_ORDER) {
+    if (slots.length >= 3) break;
+    slots.push({ fallback });
   }
-  while (picked.length < 3) {
-    const base = fallbackDirection(picked.length, answers);
-    picked.push({
-      ...base,
-      idealEcho: picked.length === 0 ? idealEcho : undefined,
-      deep: buildDeepIdeas(FALLBACK_KEYS[picked.length] ?? 'content', answers),
-    });
-  }
-  return picked.map((d) => ({
+
+  return slots.map((slot, i) => {
+    const rowKey: ActionRowKey = slot.key ?? (slot.fallback as FallbackKey);
+    const cell = ACTION_GRID[rowKey][tier];
+    const copy = slot.key
+      ? DIRECTION_COPY[slot.key](answers)
+      : FALLBACK_COPY[slot.fallback as FallbackKey](answers);
+    return {
+      key: slot.key ?? FALLBACK_DEEP_KEYS[slot.fallback as FallbackKey],
+      title: i === 0 ? cell.action : copy.title,
+      action: cell.action,
+      firstStepProof: cell.proof,
+      quote: copy.quote,
+      logic: copy.logic,
+      verification: buildCriteria(tier, cell.proof, scene),
+      // 同一句「会带你走近…」只在第 1 个方向下说一次，三处重复会读成模板
+      idealEcho: i === 0 ? idealEcho : undefined,
+      deep: buildDeepIdeas(slot.key ?? FALLBACK_DEEP_KEYS[slot.fallback as FallbackKey], answers),
+    };
+  }).map((d) => ({
     ...d,
     quote: stripFallbackQuote(d.quote),
     logic: stripFallbackQuote(d.logic),
     verification: stripFallbackQuote(d.verification),
     idealEcho: d.idealEcho ? stripFallbackQuote(d.idealEcho) : undefined,
   }));
-}
-
-function fallbackDirection(index: number, answers: Answer[]): Omit<Direction, 'deep'> {
-  const cap = getAnswer(answers, 'capability');
-  const exp = getAnswer(answers, 'experience');
-  const anchor = cap ?? exp;
-  const citation = anchor ? cite(anchor, 26) : '你擅长的事';
-  const fallbacks: Omit<Direction, 'deep'>[] = [
-    {
-      title: '写一句 30 字的招牌，发朋友圈',
-      action: '写一句 30 字的招牌，发朋友圈',
-      quote: `${citation}——值得被更多人看见，先从整理成一句话招牌开始。`,
-      logic:
-        '大多数人缺的不是能力，是"别人知道你行"。先把招牌立起来，需求才会找上门。',
-      verification: '写一句 30 字的招牌，发朋友圈；这周收到 1 条真实回应。',
-    },
-    {
-      title: '列出 10 个可能需要你帮忙的人',
-      action: '列出 10 个可能需要你帮忙的人',
-      quote: `${citation}——最顺手的切入点永远是「已经认识你的人」，信任成本最低。`,
-      logic:
-        '第一单往往来自熟人转介绍。与其海量曝光，不如精准服务好一个信任圈层，让口碑自己滚动。',
-      verification: '列出 10 个可能需要你帮忙的人；这周收到 1 条真实回应。',
-    },
-    {
-      title: '定下「周一开始、周日复盘」这一件',
-      action: '定下「周一开始、周日复盘」这一件',
-      quote: `${citation}——先让「有人买」这件事发生一次，你就知道答案了。`,
-      logic:
-        'MVP 阶段不需要完美方案，一个最小动作就能同时验证需求、报价和你的执行意愿。',
-      verification: '定下「周一开始、周日复盘」这一件；这周收到 1 条真实回应。',
-    },
-  ];
-  return fallbacks[index] ?? fallbacks[0];
 }
 
 /** 深挖灵感：10+ 条贴合用户处境的行动建议 ------------------------------- */
@@ -776,7 +705,7 @@ export function resolveObstacle(idea: DeepIdea, obstacle: ObstacleOption): { adv
 
 /** 完整洞察卡 -------------------------------------------------------- */
 
-export function createInsightFromAnswers(answers: Answer[]): Insight {
+export function createInsightFromAnswers(answers: Answer[], routing?: Routing): Insight {
   const cap = getAnswer(answers, 'capability');
   const resource = getAnswer(answers, 'resource');
   const exp = getAnswer(answers, 'experience');
@@ -791,7 +720,7 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
   const frustText = brief(frust?.raw, 32) || fb('那件反复想起来、有点烦的小事');
   const idealText = brief(ideal?.raw, 28) || fb('你理想里的生活');
 
-  const directions = generateDirections(answers);
+  const directions = generateDirections(answers, routing);
 
   // ①关于你：固定 3 段（能力 / 经历 / 烦恼）。三类都在门槛内，到卡时必有值；
   // 不用兜底段补位（不拿程序写的句子冒充她的经历）。
@@ -834,7 +763,10 @@ export function createInsightFromAnswers(answers: Answer[]): Insight {
         : '写 300 字，把你最顺手的那件事讲清楚，今晚发出去',
       // 时长与第 3 题同源；同一块里只出现这一个分钟数
       time: `预计 ${durationForAnswer(answers)} 分钟，一次做完。`,
-      note: '有 1 条真实回应，就算这周走成了。另外两个方向留在下面，随时可以换。',
+      // R16.1-3：一句判据（时间点 + 验证物 + 场景名），不再写「有 1 条真实回应」
+      note: directions[0]
+        ? directions[0].verification
+        : '今晚前做成这 1 件，1 条回应就算走成；这 1 件对着的，是' + sceneName(answers) + '。',
     },
     whyThese: [
       '从你已有的东西出发——不用你现学一门新技能。',

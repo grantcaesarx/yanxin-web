@@ -1,0 +1,750 @@
+{
+ "groups": [
+  {
+   "id": "内容-P1",
+   "name": "(内容表达 × P1)",
+   "routing": "money",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "内容表达",
+     "raw": "内容表达",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 1 小时左右",
+     "raw": "每天 1 小时左右",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "钱上面：总觉得不够踏实，心里发慌",
+     "raw": "钱上面：总觉得不够踏实，心里发慌",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "身边有人脉",
+     "raw": "身边有人脉",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "写东西和表达",
+     "raw": "写东西和表达",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "每个月多一笔副业收入",
+     "raw": "每个月多一笔副业收入",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "每月有稳定进账，不再为钱心慌",
+     "raw": "每月有稳定进账，不再为钱心慌",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "内容-P2",
+   "name": "(内容表达 × P2)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "内容表达",
+     "raw": "内容表达",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "组织或带过一群人",
+     "raw": "组织或带过一群人",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "周末集中一天",
+     "raw": "周末集中一天",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "关系里：有件小事一直别扭，又说不出口",
+     "raw": "关系里：有件小事一直别扭，又说不出口",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "目前比较空白",
+     "raw": "目前比较空白",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "动手做东西",
+     "raw": "动手做东西",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "找到一个长期方向",
+     "raw": "找到一个长期方向",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "有自己说了算的时间，靠本事吃饭",
+     "raw": "有自己说了算的时间，靠本事吃饭",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "内容-P3",
+   "name": "(内容表达 × P3)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "内容表达",
+     "raw": "内容表达",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "从零自学掌握过新东西",
+     "raw": "从零自学掌握过新东西",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "可以投入更多",
+     "raw": "可以投入更多",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "工作上：卡在一个决定，不知道该往哪走",
+     "raw": "工作上：卡在一个决定，不知道该往哪走",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "时间比较弹性",
+     "raw": "时间比较弹性",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "验证一个想法值不值得做",
+     "raw": "验证一个想法值不值得做",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "被同频的人认可，做的事真的有用",
+     "raw": "被同频的人认可，做的事真的有用",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "专业-P1",
+   "name": "(专业硬技能 × P1)",
+   "routing": "money",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "专业硬技能",
+     "raw": "专业硬技能",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 1 小时左右",
+     "raw": "每天 1 小时左右",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "钱上面：总觉得不够踏实，心里发慌",
+     "raw": "钱上面：总觉得不够踏实，心里发慌",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "身边有人脉",
+     "raw": "身边有人脉",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "写东西和表达",
+     "raw": "写东西和表达",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "每个月多一笔副业收入",
+     "raw": "每个月多一笔副业收入",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "每月有稳定进账，不再为钱心慌",
+     "raw": "每月有稳定进账，不再为钱心慌",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "专业-P2",
+   "name": "(专业硬技能 × P2)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "专业硬技能",
+     "raw": "专业硬技能",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "组织或带过一群人",
+     "raw": "组织或带过一群人",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "周末集中一天",
+     "raw": "周末集中一天",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "关系里：有件小事一直别扭，又说不出口",
+     "raw": "关系里：有件小事一直别扭，又说不出口",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "目前比较空白",
+     "raw": "目前比较空白",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "动手做东西",
+     "raw": "动手做东西",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "找到一个长期方向",
+     "raw": "找到一个长期方向",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "有自己说了算的时间，靠本事吃饭",
+     "raw": "有自己说了算的时间，靠本事吃饭",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "专业-P3",
+   "name": "(专业硬技能 × P3)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "专业硬技能",
+     "raw": "专业硬技能",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "从零自学掌握过新东西",
+     "raw": "从零自学掌握过新东西",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "可以投入更多",
+     "raw": "可以投入更多",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "工作上：卡在一个决定，不知道该往哪走",
+     "raw": "工作上：卡在一个决定，不知道该往哪走",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "时间比较弹性",
+     "raw": "时间比较弹性",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "验证一个想法值不值得做",
+     "raw": "验证一个想法值不值得做",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "被同频的人认可，做的事真的有用",
+     "raw": "被同频的人认可，做的事真的有用",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "生活-P1",
+   "name": "(生活经验 × P1)",
+   "routing": "money",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "生活经验",
+     "raw": "生活经验",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 1 小时左右",
+     "raw": "每天 1 小时左右",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "钱上面：总觉得不够踏实，心里发慌",
+     "raw": "钱上面：总觉得不够踏实，心里发慌",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "身边有人脉",
+     "raw": "身边有人脉",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "写东西和表达",
+     "raw": "写东西和表达",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "每个月多一笔副业收入",
+     "raw": "每个月多一笔副业收入",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "每月有稳定进账，不再为钱心慌",
+     "raw": "每月有稳定进账，不再为钱心慌",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "生活-P2",
+   "name": "(生活经验 × P2)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "生活经验",
+     "raw": "生活经验",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "组织或带过一群人",
+     "raw": "组织或带过一群人",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "周末集中一天",
+     "raw": "周末集中一天",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "关系里：有件小事一直别扭，又说不出口",
+     "raw": "关系里：有件小事一直别扭，又说不出口",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "目前比较空白",
+     "raw": "目前比较空白",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "动手做东西",
+     "raw": "动手做东西",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "找到一个长期方向",
+     "raw": "找到一个长期方向",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "有自己说了算的时间，靠本事吃饭",
+     "raw": "有自己说了算的时间，靠本事吃饭",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "生活-P3",
+   "name": "(生活经验 × P3)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "生活经验",
+     "raw": "生活经验",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "从零自学掌握过新东西",
+     "raw": "从零自学掌握过新东西",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "可以投入更多",
+     "raw": "可以投入更多",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "工作上：卡在一个决定，不知道该往哪走",
+     "raw": "工作上：卡在一个决定，不知道该往哪走",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "时间比较弹性",
+     "raw": "时间比较弹性",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "验证一个想法值不值得做",
+     "raw": "验证一个想法值不值得做",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "被同频的人认可，做的事真的有用",
+     "raw": "被同频的人认可，做的事真的有用",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "职场-P1",
+   "name": "(职场积累 × P1)",
+   "routing": "money",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "职场积累",
+     "raw": "职场积累",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 1 小时左右",
+     "raw": "每天 1 小时左右",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "钱上面：总觉得不够踏实，心里发慌",
+     "raw": "钱上面：总觉得不够踏实，心里发慌",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "身边有人脉",
+     "raw": "身边有人脉",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "写东西和表达",
+     "raw": "写东西和表达",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "每个月多一笔副业收入",
+     "raw": "每个月多一笔副业收入",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "每月有稳定进账，不再为钱心慌",
+     "raw": "每月有稳定进账，不再为钱心慌",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "职场-P2",
+   "name": "(职场积累 × P2)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "职场积累",
+     "raw": "职场积累",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "组织或带过一群人",
+     "raw": "组织或带过一群人",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "周末集中一天",
+     "raw": "周末集中一天",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "关系里：有件小事一直别扭，又说不出口",
+     "raw": "关系里：有件小事一直别扭，又说不出口",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "目前比较空白",
+     "raw": "目前比较空白",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "动手做东西",
+     "raw": "动手做东西",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "找到一个长期方向",
+     "raw": "找到一个长期方向",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "有自己说了算的时间，靠本事吃饭",
+     "raw": "有自己说了算的时间，靠本事吃饭",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "职场-P3",
+   "name": "(职场积累 × P3)",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "职场积累",
+     "raw": "职场积累",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "从零自学掌握过新东西",
+     "raw": "从零自学掌握过新东西",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "可以投入更多",
+     "raw": "可以投入更多",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "工作上：卡在一个决定，不知道该往哪走",
+     "raw": "工作上：卡在一个决定，不知道该往哪走",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "时间比较弹性",
+     "raw": "时间比较弹性",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    },
+    {
+     "category": "goal",
+     "picked": "验证一个想法值不值得做",
+     "raw": "验证一个想法值不值得做",
+     "source": "pick"
+    },
+    {
+     "category": "ideal",
+     "picked": "被同频的人认可，做的事真的有用",
+     "raw": "被同频的人认可，做的事真的有用",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "ac3-hookup",
+   "name": "AC3① hookup 三条守卫都不满足",
+   "routing": "money",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "专业硬技能",
+     "raw": "专业硬技能",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 1 小时左右",
+     "raw": "每天 1 小时左右",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "钱上面：总觉得不够踏实，心里发慌",
+     "raw": "钱上面：总觉得不够踏实，心里发慌",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "目前比较空白",
+     "raw": "目前比较空白",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    }
+   ]
+  },
+  {
+   "id": "ac3-making",
+   "name": "AC3② making 守卫不满足",
+   "routing": "craft",
+   "answers": [
+    {
+     "category": "capability",
+     "picked": "专业硬技能",
+     "raw": "专业硬技能",
+     "source": "pick"
+    },
+    {
+     "category": "experience",
+     "picked": "帮别人解决过实际问题",
+     "raw": "帮别人解决过实际问题",
+     "source": "pick"
+    },
+    {
+     "category": "time",
+     "picked": "每天 2~3 小时",
+     "raw": "每天 2~3 小时",
+     "source": "pick"
+    },
+    {
+     "category": "frustration",
+     "picked": "工作上：卡在一个决定，不知道该往哪走",
+     "raw": "工作上：卡在一个决定，不知道该往哪走",
+     "source": "pick"
+    },
+    {
+     "category": "resource",
+     "picked": "时间比较弹性",
+     "raw": "时间比较弹性",
+     "source": "pick"
+    },
+    {
+     "category": "interest",
+     "picked": "研究分析",
+     "raw": "研究分析",
+     "source": "pick"
+    }
+   ]
+  }
+ ]
+}

@@ -10,11 +10,12 @@ import { createInsightFromAnswers } from '../src/lib/insight';
 import { detectCrisis } from '../src/lib/safety';
 import { hasRequiredCategories } from '../src/lib/questions';
 import type { Answer } from '../src/lib/types';
+import type { Routing } from '../src/lib/direction-score';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = JSON.parse(
   fs.readFileSync(path.join(here, 'fixtures', 'answers.json'), 'utf8'),
-) as { groups: Array<{ id: string; name: string; answers: Answer[] }> };
+) as { groups: Array<{ id: string; name: string; routing?: Routing; answers: Answer[] }> };
 
 let failed = false;
 const check = (ok: boolean, msg: string) => {
@@ -25,10 +26,12 @@ const check = (ok: boolean, msg: string) => {
 };
 
 for (const group of fixtures.groups) {
-  const insight = createInsightFromAnswers(group.answers);
-  console.log(`\n### ${group.name}`);
+  const insight = createInsightFromAnswers(group.answers, group.routing);
+  console.log(`\n### ${group.name}${group.routing ? ` · 分流=${group.routing}` : ''}`);
   console.log(`主题句：${insight.theme}`);
-  insight.directions.forEach((d, i) => console.log(`方向 ${i + 1}：${d.title}`));
+  insight.directions.forEach((d, i) =>
+    console.log(`方向 ${i + 1}：${d.title}  [${d.key} / 验证物=${d.firstStepProof}]`),
+  );
   console.log(`动作：${insight.firstStep.action}`);
   console.log(`时长：${insight.firstStep.time}`);
   console.log(`判据：${insight.firstStep.note}`);
@@ -54,13 +57,45 @@ for (const group of fixtures.groups) {
   check(hasRequiredCategories(group.answers), '该组不满足四类门槛，不应出卡');
   check(insight.aboutYou.length === 3, `关于你应为 3 段，实际 ${insight.aboutYou.length}`);
   check(insight.directions.length === 3, `方向应为 3 个，实际 ${insight.directions.length}`);
-  check(!/\d+\s*分钟/.test(insight.firstStep.action), '第一步动作里不应再出现分钟数');
+  // R16.2 定稿的 45/60 格会用「讲 20/30 分钟」表达活动本身，这不算时长档位
+  check(
+    !/\d+\s*分钟/.test(insight.firstStep.action.replace(/讲\s*\d+\s*分钟/g, '')),
+    '第一步动作里不应出现时长档位分钟数',
+  );
   const minutes = insight.firstStep.time.match(/(\d+)\s*分钟/)?.[1];
   check(Boolean(minutes), '时长行缺分钟数');
   // R4-AC5-6「同一块只出现一个数字」：只看第一步这一块
   const stepBlock = `${insight.firstStep.action}${insight.firstStep.time}${insight.firstStep.note}`;
-  const stepMinutes = new Set(stepBlock.match(/\d+\s*分钟/g) ?? []);
+  const stepMinutes = new Set(
+    (stepBlock.match(/(讲 )?\d+\s*分钟/g) ?? []).filter((m) => !m.startsWith('讲 ')),
+  );
   check(stepMinutes.size === 1, `第一步同一块出现 ${stepMinutes.size} 种分钟数（应只有 1 种）`);
+  // R16.1-3：一句判据 = 时间点 + 验证物 + 场景名
+  check(
+    /^((今晚|明晚)前|这三天内)做成这 1 件，.+就算走成；这 1 件对着的，是[^。]+。$/.test(insight.firstStep.note),
+    `R16 判据形态不对：${insight.firstStep.note}`,
+  );
+  // R16.3 禁用串
+  const banned = [
+    '这周收到 1 条真实回应',
+    '只看 1 个反馈',
+    '先做点具体的事',
+    '多学习',
+    '多尝试',
+    '先了解一下',
+    '慢慢来',
+    '积累经验',
+    '挑一个',
+    '最有感觉的',
+    '最小闭环',
+    '下个月',
+  ];
+  banned.forEach((w) => check(!rendered.includes(w), `R16.3 禁用串「${w}」仍在卡面`));
+  check(!/周[一二三四五六日]|周末|下周/.test(rendered), 'R16.3 卡面出现日程串（周一…／周末／下周）');
+  // 27 格：动作 ≤24 字、动词开头不是「挑」
+  insight.directions.forEach((d) => {
+    check(d.action.length <= 24, `动作超过 24 字：${d.action}（${d.action.length}）`);
+  });
   // R13：行业词/流程词不得留在卡面
   const jargon = ['闭环', '内容资产', '信息服务', '需求撮合', '轻服务'];
   jargon.forEach((w) => check(!rendered.includes(w), `卡面残留行话「${w}」`));
@@ -70,23 +105,23 @@ for (const group of fixtures.groups) {
 const a = fixtures.groups.find((g) => g.id === 'a');
 const c = fixtures.groups.find((g) => g.id === 'c');
 if (a) {
-  const quotes = createInsightFromAnswers(a.answers).directions.map((d) => d.quote).join('|');
+  const quotes = createInsightFromAnswers(a.answers, a.routing).directions.map((d) => d.quote).join('|');
   check(quotes.includes('你选的是'), 'R11：点选引用写成「你选的是」');
   check(!quotes.includes('你提到'), 'R11：点选标签不得写成「你提到」');
   const legacy = a.answers.map(({ category, picked, raw }) => ({ category, picked, raw }));
-  const legacyQuotes = createInsightFromAnswers(legacy).directions.map((d) => d.quote).join('|');
+  const legacyQuotes = createInsightFromAnswers(legacy, a.routing).directions.map((d) => d.quote).join('|');
   check(legacyQuotes.includes('你选的是'), 'R11：旧会话无 source 时按 picked===raw 兜底为「你选的是」');
 }
 if (c) {
-  const quotes = createInsightFromAnswers(c.answers).directions.map((d) => d.quote).join('|');
+  const quotes = createInsightFromAnswers(c.answers, c.routing).directions.map((d) => d.quote).join('|');
   check(quotes.includes('你提到'), 'R11：自由输入 ≥8 字写成「你提到」');
 }
 
 // (i) 必须走到 pivot 分支（否则「今晚就能开张」这句没人证）
 const i = fixtures.groups.find((g) => g.id === 'i');
 if (i) {
-  const dirs = createInsightFromAnswers(i.answers).directions;
-  check(dirs[0].title === '给最熟的人发消息，问要不要试一单', `(i) 首方向应为 pivot（实际 ${dirs[0].title}）`);
+  const dirs = createInsightFromAnswers(i.answers, i.routing).directions;
+  check(dirs[0].key === 'pivot', `(i) 首方向应为 pivot（实际 ${dirs[0].key}）`);
   check(dirs[0].quote.includes('今晚就能开张'), '(i) pivot 分支文案已改大白话');
 }
 
