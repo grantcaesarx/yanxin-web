@@ -28,7 +28,12 @@ export function OptionPanel({
   const submit = () => {
     const text = draft.trim();
     if (!text || busy) return;
-    onFreeText(text);
+    const matched = isFreePrimary ? question.options.find((o) => o.label === text) : undefined;
+    if (matched) {
+      onPick(matched);
+    } else {
+      onFreeText(text);
+    }
     setDraft('');
     setShowInput(false);
   };

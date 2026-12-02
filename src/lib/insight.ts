@@ -104,7 +104,7 @@ const DIRECTION_COPY: Record<DirectionKey, (answers: Answer[]) => DirectionCopy>
     quote: quoteOf(
       getAnswer(answers, 'capability'),
       '你做成过的那件事',
-      '，而且你确实把这件事做成过——这就是最有说服力的案例。',
+      '而且你确实把这件事做成过——这就是最有说服力的案例。',
       26,
     ),
     logic:

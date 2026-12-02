@@ -227,6 +227,57 @@ const run = async () => {
   check(f1Path === '/chat', `F1 回归：未跳走 /insight（实际 ${f1Path}）`);
   check(f1Store.n === 8, `F1 回归：answers 长度仍 8（实际 ${f1Store.n}）`);
 
+  // 7) P0 回归：从空会话真实逐题点选（含第 4 题 freeTextPrimary 点预设短语并点发送），走通分流题
+  await cdp.eval(`localStorage.clear()`);
+  await cdp.goto(`${BASE}/chat`);
+  await sleep(1100);
+  const realClicks = [
+    { label: '内容表达' },
+    { label: '把工作做出过成绩' },
+    { label: '每天 1 小时左右' },
+    { label: '工作上：卡在一个决定，不知道该往哪走', send: true },
+    { label: '目前比较空白' },
+    { label: '写东西和表达' },
+    { label: '每个月多一笔副业收入' },
+    { label: '有自己说了算的时间，靠本事吃饭', send: true },
+  ];
+  let clickedAll = true;
+  for (const step of realClicks) {
+    const ok = await cdp.eval(`(() => {
+      const btn = [...document.querySelectorAll('button')].find((b) => b.innerText.includes(${JSON.stringify(step.label)}));
+      if (!btn) return false;
+      btn.click();
+      return true;
+    })()`);
+    if (!ok) {
+      clickedAll = false;
+      break;
+    }
+    if (step.send) {
+      await sleep(100);
+      const sent = await cdp.eval(`(() => {
+        const sendBtn = document.querySelector('button[aria-label="发送"]');
+        if (!sendBtn || sendBtn.disabled) return false;
+        sendBtn.click();
+        return true;
+      })()`);
+      if (!sent) {
+        clickedAll = false;
+        break;
+      }
+    }
+    await sleep(1150);
+  }
+  check(clickedAll, 'P0 回归：8 题真实点选（含第 4 题预设短语发送）全部完成');
+  const q4Source = await cdp.eval(`(() => {
+    const s = JSON.parse(localStorage.getItem('yanxin:session') || '{}');
+    return s.answers?.[3]?.source ?? null;
+  })()`);
+  check(q4Source === 'pick', `P0 回归：第 4 题预设短语提交后 source 为 pick（实际 ${q4Source}）`);
+  await sleep(1900);
+  body = await cdp.eval('document.body.innerText');
+  check(count(body, '这一版，你更想先要哪一种？') === 1, `P0 回归：真实纯点选链路出卡口弹出分流题（实际 ${count(body, '这一版，你更想先要哪一种？')}）`);
+
   ws.close();
 };
 
