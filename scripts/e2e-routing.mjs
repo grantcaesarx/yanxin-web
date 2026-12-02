@@ -205,6 +205,28 @@ const run = async () => {
   const freeStore = JSON.parse((await storage(cdp)) ?? '{}');
   check(freeStore.routing === null, 'AC2：自由输入会话不写 routing');
 
+  // 6) F1 回归：1.5s 自动生成窗口内手动点「生成我的洞察卡」，分流题不能被定时器顶掉
+  await cdp.goto(`${BASE}/chat`);
+  await cdp.eval(`localStorage.setItem('yanxin:session', ${JSON.stringify(
+    JSON.stringify({ version: 2, answers: pickAnswers, updatedAt: Date.now() }),
+  )})`);
+  await cdp.goto(`${BASE}/chat`);
+  await sleep(300);
+  const earlyClick = await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => b.innerText.includes('生成我的洞察卡'));
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()`);
+  check(earlyClick, 'F1 回归：1.5s 窗口内点到「生成我的洞察卡」');
+  await sleep(2200);
+  body = await cdp.eval('document.body.innerText');
+  const f1Path = await cdp.eval('location.pathname');
+  const f1Store = JSON.parse((await storage(cdp)) ?? '{}');
+  check(count(body, '这一版，你更想先要哪一种？') === 1, `F1 回归：定时器触发后分流题仍在（实际 ${count(body, '这一版，你更想先要哪一种？')}）`);
+  check(f1Path === '/chat', `F1 回归：未跳走 /insight（实际 ${f1Path}）`);
+  check(f1Store.n === 8, `F1 回归：answers 长度仍 8（实际 ${f1Store.n}）`);
+
   ws.close();
 };
 

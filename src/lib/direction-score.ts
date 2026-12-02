@@ -74,27 +74,48 @@ const PICK_WEIGHTS: ReadonlyArray<{ category: WeightCategory; label: string; add
  * R14.2-5 自由输入的词表 = 9552b18 各 builder 的 hasAny 词表原样搬，
  * 只是「命中 → 出方向」改成「命中 → 加分」；单条答案对同一方向最多 +2。
  */
-const FREE_TEXT_WORDS: ReadonlyArray<{ direction: DirectionKey; words: string[] }> = [
+const FREE_TEXT_WORDS: ReadonlyArray<{
+  direction: DirectionKey;
+  categories: CategoryId[];
+  words: string[];
+}> = [
   {
     direction: 'content',
+    categories: ['capability'],
     words: ['写', '剪', '拍照', '摄', '海报', '设计', '内容', '讲', '表达', '菜', '烘焙', '收纳'],
   },
   {
     direction: 'service',
+    categories: ['experience'],
     words: ['帮', '解决', '朋友', '客户', '带动', '数据', '完成', '成绩', '上线'],
   },
-  { direction: 'teaching', words: ['讲', '教', '带', '整理', '清楚', '复杂'] },
+  {
+    direction: 'teaching',
+    categories: ['capability'],
+    words: ['讲', '教', '带', '整理', '清楚', '复杂'],
+  },
   {
     direction: 'making',
+    categories: ['interest'],
     words: ['动手', '烘焙', '手工', '改造', '设计', '做东西', '好物', '收藏'],
   },
-  { direction: 'hookup', words: ['人脉', '圈子', '朋友', '社群', '创业者', '连接', '撮合'] },
-  { direction: 'pivot', words: ['副业', '收入', '赚钱', '进账', '报价', '付费', '买单'] },
+  {
+    direction: 'hookup',
+    categories: ['resource', 'interest'],
+    words: ['人脉', '圈子', '朋友', '社群', '创业者', '连接', '撮合'],
+  },
+  {
+    direction: 'pivot',
+    categories: ['goal', 'time'],
+    words: ['副业', '收入', '赚钱', '进账', '报价', '付费', '买单'],
+  },
 ];
 
 /** R14.2-3 必要性守卫的自由输入词表 */
 const HOOKUP_GUARD_WORDS = ['人脉', '圈子', '朋友', '社群', '创业者', '连接', '撮合'];
+const HOOKUP_GUARD_CATEGORIES: CategoryId[] = ['experience', 'resource', 'interest'];
 const MAKING_GUARD_WORDS = ['动手', '烘焙', '手工', '改造', '设计', '做东西', '好物', '收藏'];
+const MAKING_GUARD_CATEGORIES: CategoryId[] = ['interest', 'capability'];
 
 /** 旧会话没有 source 时按 picked === raw 判为点选（R14.2-7，同 R11） */
 export function isPickAnswer(a: Answer): boolean {
@@ -110,9 +131,12 @@ function findPickAnswer(answers: Answer[], category: CategoryId): Answer | undef
   return answers.find((a) => a.category === category && isPickAnswer(a));
 }
 
-function anyFreeText(answers: Answer[], words: string[]): boolean {
+function anyFreeText(answers: Answer[], categories: CategoryId[], words: string[]): boolean {
   return answers.some(
-    (a) => !isPickAnswer(a) && words.some((w) => (a.raw ?? '').includes(w)),
+    (a) =>
+      !isPickAnswer(a) &&
+      categories.includes(a.category) &&
+      words.some((w) => (a.raw ?? '').includes(w)),
   );
 }
 
@@ -123,14 +147,14 @@ function guardPasses(key: DirectionKey, answers: Answer[]): boolean {
       findPickAnswer(answers, 'resource')?.picked === '身边有人脉' ||
       findPickAnswer(answers, 'interest')?.picked === '和人打交道' ||
       findPickAnswer(answers, 'experience')?.picked === '组织或带过一群人' ||
-      anyFreeText(answers, HOOKUP_GUARD_WORDS)
+      anyFreeText(answers, HOOKUP_GUARD_CATEGORIES, HOOKUP_GUARD_WORDS)
     );
   }
   if (key === 'making') {
     return (
       findPickAnswer(answers, 'interest')?.picked === '动手做东西' ||
       findPickAnswer(answers, 'capability')?.picked === '生活经验' ||
-      anyFreeText(answers, MAKING_GUARD_WORDS)
+      anyFreeText(answers, MAKING_GUARD_CATEGORIES, MAKING_GUARD_WORDS)
     );
   }
   return true;
@@ -169,12 +193,14 @@ export function scoreDirections(answers: Answer[], routing?: Routing): ScoredDir
     }
   }
 
-  // 自由输入：每个方向每条答案最多 +2（不叠加）
+  // 自由输入：按所属题目的关键词表映射，每个方向每条答案最多 +2（不叠加）
   for (const a of answers) {
     if (isPickAnswer(a)) continue;
     const text = a.raw ?? '';
-    for (const { direction, words } of FREE_TEXT_WORDS) {
-      if (words.some((w) => text.includes(w))) scores[direction] += 2;
+    for (const { direction, categories, words } of FREE_TEXT_WORDS) {
+      if (categories.includes(a.category) && words.some((w) => text.includes(w))) {
+        scores[direction] += 2;
+      }
     }
   }
 

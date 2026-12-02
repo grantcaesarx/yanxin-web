@@ -102,6 +102,7 @@ export function useChatFlow() {
       dispatch({ type: 'reveal', closing: CLOSING_TEXT });
       later(() => {
         if (snapshotRef.current.phase !== 'asking') return;
+        if (snapshotRef.current.routingPending) return;
         // R15.1：恢复的纯点选会话到了出卡口，也要先问那一句
         if (shouldAskRouting(snapshotRef.current)) {
           askRouting();
@@ -188,6 +189,7 @@ export function useChatFlow() {
           // 全部答完：收尾话术停留片刻，自动进入「生成中」过渡态
           later(() => {
             if (snapshotRef.current.phase !== 'asking') return;
+            if (snapshotRef.current.routingPending) return;
             if (shouldAskRouting(snapshotRef.current)) {
               askRouting();
               return;
