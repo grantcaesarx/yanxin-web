@@ -106,19 +106,27 @@ const noRouting = createInsightFromAnswers(freeText);
 console.log(`\n自由输入（无分流）：${noRouting.directions.map((d) => d.key).join(' > ')}`);
 check(noRouting.directions.length === 3, 'R14.2-6：自由输入会话出卡方向数不为 3');
 
-// v2.0 F 行（incomeTier）回归：4 档各跑 12 组 + AC3 守卫 + 换档差异
+// v2.0 F 行（incomeTier）回归：4 档各跑 12 组（含 AC2 全部三条：三元组≥8、首位≤4、6 方向齐）+ AC3 守卫 + 换档差异
 const tiers: IncomeTier[] = ['few_k', '10k_30k', '50k_plus', 'big_biz'];
-console.log('\n## v2.0 F 行（incomeTier）12 组回归');
+console.log('\n## v2.0 F 行（incomeTier）12 组回归（AC2 全三条）');
 for (const tier of tiers) {
-  const tierTriples = new Set(
-    matrix.map((g) =>
-      createInsightFromAnswers(g.answers, g.routing, tier)
-        .directions.map((d) => d.key)
-        .join('>'),
-    ),
+  const tierCards = matrix.map((g) => createInsightFromAnswers(g.answers, g.routing, tier));
+  const tierTriples = new Set(tierCards.map((c) => c.directions.map((d) => d.key).join('>')));
+  const tierFirsts = new Map<string, number>();
+  tierCards.forEach((c) => {
+    const k = c.directions[0].key;
+    tierFirsts.set(k, (tierFirsts.get(k) ?? 0) + 1);
+  });
+  console.log(
+    `  档位 ${tier}：有序三元组 ${tierTriples.size} 种（≥8）｜首位：${[...tierFirsts.entries()].map(([k, v]) => `${k}=${v}`).join(' ')}`,
   );
-  console.log(`  档位 ${tier}：有序三元组 ${tierTriples.size} 种（下限 8）`);
   check(tierTriples.size >= 8, `v2.0 F 行（${tier}）：有序三元组只有 ${tierTriples.size} 种，少于 8`);
+  tierFirsts.forEach((v, k) =>
+    check(v <= 4, `v2.0 F 行（${tier}）：${k} 当第 1 名 ${v} 次，超过 4`),
+  );
+  allKeys.forEach((k) =>
+    check(tierFirsts.has(k), `v2.0 F 行（${tier}）：${k} 在 12 组首位里从未出现`),
+  );
 }
 
 // AC3 守卫在最高档 big_biz 下仍必须生效

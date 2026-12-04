@@ -17,7 +17,7 @@ import {
   PSYCH_OBSTACLE_IDS,
   TIER_TONE_LINES,
 } from '../src/lib/v2/obstacle-matrix';
-import { assertBpComplete, renderBp } from '../src/lib/v2/bp';
+import { assertBpComplete, renderBp, shouldRecommendBp } from '../src/lib/v2/bp';
 import { BP_TEMPLATES } from '../src/lib/v2/bp-content';
 import {
   renderFutureDayFallback,
@@ -85,7 +85,7 @@ for (const dir of insight.directions) {
 }
 console.log(`  ✓ 固定预测卡点与 42 格 resolveObstacle 校验完成`);
 
-// 3. BP 36 段（6 方向 × 6 段）
+// 3. BP 36 段（6 方向 × 6 段，含 ≥150 字与 citesUser && citesIdea）+ 6×4 判断表
 const sampleDir = insight.directions[0];
 const sampleIdea = sampleDir.deep[0];
 for (const dir of DIRECTION_ORDER) {
@@ -98,7 +98,23 @@ for (const dir of DIRECTION_ORDER) {
   });
   assertBpComplete(doc);
 }
-console.log(`  ✓ BP 36 段（6 方向 × 6 段）全部通过 assertBpComplete()`);
+const expectedBpGrid: Record<string, Record<string, boolean>> = {
+  content: { few_k: true, '10k_30k': true, '50k_plus': true, big_biz: true },
+  service: { few_k: true, '10k_30k': true, '50k_plus': true, big_biz: true },
+  teaching: { few_k: true, '10k_30k': true, '50k_plus': true, big_biz: true },
+  making: { few_k: true, '10k_30k': true, '50k_plus': true, big_biz: true },
+  hookup: { few_k: false, '10k_30k': false, '50k_plus': true, big_biz: true },
+  pivot: { few_k: false, '10k_30k': false, '50k_plus': true, big_biz: true },
+};
+for (const dir of DIRECTION_ORDER) {
+  for (const tier of ['few_k', '10k_30k', '50k_plus', 'big_biz'] as const) {
+    check(
+      shouldRecommendBp(dir, tier) === expectedBpGrid[dir][tier],
+      `BP 判断表 ${dir}×${tier} 期望 ${expectedBpGrid[dir][tier]}，实际 ${shouldRecommendBp(dir, tier)}`,
+    );
+  }
+}
+console.log(`  ✓ BP 36 段（≥150 字 + citesUser/citesIdea）与 6×4 判断表全部 PASS`);
 
 // 4. 未来某一天 6 方向保底 + scrub 6 类脱敏
 for (const dir of DIRECTION_ORDER) {

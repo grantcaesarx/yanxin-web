@@ -3,8 +3,10 @@
 import { useMemo, useState } from 'react';
 import type { DeepIdea, Direction, DriveLevel, Entitlements, IncomeTier } from '@/lib/types';
 import { usePaywallMode } from '@/lib/v2/paywall';
+import { shouldRecommendBp } from '@/lib/v2/bp';
 import { buildBpDocument } from '@/lib/v2/bp-builder';
-import { renderFutureDayFallback } from '@/lib/v2/future-day';
+import { renderFutureDayFallback, type FutureDayRes } from '@/lib/v2/future-day';
+import { loadSession, saveSession } from '@/lib/session';
 import { PaywallEntry } from '@/components/v2/paywall-entry';
 
 const DRIVE_OPTIONS: readonly { id: DriveLevel; label: string }[] = [
@@ -50,7 +52,7 @@ export function IdeaActionPanel({
   const [openContent, setOpenContent] = useState<'futureDay' | 'bp' | null>(null);
   const [lockedNotice, setLockedNotice] = useState<'futureDay' | 'bp' | null>(null);
 
-  const isSmallBiz = incomeTier === 'few_k';
+  const recommendBp = shouldRecommendBp(direction.key, incomeTier);
   const ideaKey = `${direction.key}:${ideaIndex}`;
 
   const bpDoc = useMemo(
@@ -65,7 +67,7 @@ export function IdeaActionPanel({
     [direction, ideaKey, idea, incomeTier],
   );
 
-  const futureDayText = useMemo(
+  const fallbackFutureDay = useMemo(
     () =>
       renderFutureDayFallback({
         direction: direction.key,
@@ -75,6 +77,51 @@ export function IdeaActionPanel({
     [direction.key, idea.title, idea.ctx.proof, idea.ctx.exp, idea.ctx.cap],
   );
 
+  const [futureDayText, setFutureDayText] = useState<string>(fallbackFutureDay);
+
+  const fetchFutureDay = async () => {
+    const cached = loadSession()?.fd;
+    if (cached && cached.ideaKey === ideaKey && cached.text.length >= 250) {
+      setFutureDayText(cached.text);
+      return;
+    }
+    setFutureDayText(fallbackFutureDay);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch('/api/future-day', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          direction: direction.key,
+          ideaKey,
+          idea: { title: idea.title, how: idea.how },
+          tier: incomeTier,
+          driveLevel: driveLevel ?? 'unsure',
+          facts: [idea.ctx.proof, idea.ctx.exp, idea.ctx.cap, idea.ctx.frust].filter(Boolean).slice(0, 6),
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as Partial<FutureDayRes>;
+        if (typeof data.text === 'string' && data.text.length >= 250) {
+          setFutureDayText(data.text);
+          saveSession({
+            fd: {
+              text: data.text,
+              source: data.source === 'model' ? 'model' : 'fallback',
+              ideaKey,
+            },
+          });
+        }
+      }
+    } catch {
+      /* 超时或离线静默使用保底正文 */
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
   const handleOpen = (slot: 'futureDay' | 'bp') => {
     if (mode === 'live') {
       setLockedNotice(slot);
@@ -83,6 +130,9 @@ export function IdeaActionPanel({
     onMarkExperienced(slot);
     setLockedNotice(null);
     setOpenContent(slot);
+    if (slot === 'futureDay') {
+      void fetchFutureDay();
+    }
   };
 
   return (
@@ -160,12 +210,12 @@ export function IdeaActionPanel({
               商业计划书判断
             </p>
             <p className="mt-1 text-[14px] font-semibold text-ink">
-              {isSmallBiz ? '小生意不用看' : '建议看'}
+              {recommendBp ? '建议看' : '小生意不用看'}
             </p>
             <p className="mt-1 text-[13px] leading-[1.6] text-[var(--v2-ink-soft)]">
-              {isSmallBiz
-                ? '这一档先小步跑通第一单更重要，不用急着写长计划；如果你想系统理一遍，也可以直接看。'
-                : '这一档涉及更稳的交付和增长节奏，建议先看一遍完整商业计划书再动手。'}
+              {recommendBp
+                ? '这个方向与档位涉及更稳的交付和增长节奏，建议先看一遍完整商业计划书再动手。'
+                : '这个方向在当前档位先小步跑通第一单更重要，不用急着写长计划；如果你想系统理一遍，也可以直接看。'}
             </p>
           </div>
 

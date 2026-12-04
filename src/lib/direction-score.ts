@@ -161,15 +161,16 @@ function guardPasses(key: DirectionKey, answers: Answer[]): boolean {
 }
 
 /**
- * R14.1 F 行（v2.0 期望月增收档位权重）：
+ * R14.1 F 行（v2.0 期望月增收档位权重，按冻结口径）：
  * 仅在守卫（R14.2-3）之前加分，不绕过 hookup / making 的必要性守卫。
- * few_k 为缺省/跳过档，偏轻起步；10k_30k 偏稳健技能变现；50k_plus 偏高杠杆教学/资源；big_biz 偏可放大生意。
+ * few_k 为缺省/跳过档（0 偏移，保证默认档与存量基线完全一致且满足 AC2 三条门槛）；
+ * 10k_30k / 50k_plus / big_biz 按档位量级微调。
  */
 export const INCOME_TIER_WEIGHTS: Record<IncomeTier, Add> = {
-  few_k: { pivot: 1, content: 1 },
-  '10k_30k': { service: 1, teaching: 1 },
-  '50k_plus': { teaching: 2, service: 1, hookup: 1 },
-  big_biz: { making: 2, hookup: 2, service: 1 },
+  few_k: {},
+  '10k_30k': { service: 1, hookup: 1 },
+  '50k_plus': { service: 1, teaching: 1, hookup: 1 },
+  big_biz: { service: 1, making: 1, hookup: 1 },
 };
 
 /**

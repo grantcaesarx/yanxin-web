@@ -32,8 +32,21 @@ export const BP_TIER_LABELS: Record<IncomeTier, string> = {
   few_k: '每月多赚几千块',
   '10k_30k': '每月 1–3 万',
   '50k_plus': '每月 5 万以上',
-  big_biz: '做成生意',
+  big_biz: '做大生意',
 };
+
+/**
+ * BP 判断卡 6 方向 × 4 档位冻结规则（P1-3）：
+ * - 内容 / 教学 / 手作 / 轻服务 → 建议看
+ * - 撮合 / 小额成交 → 小生意不用看；5 万以上或做大生意档位覆盖为建议看
+ */
+export function shouldRecommendBp(direction: DirectionKey, incomeTier: IncomeTier): boolean {
+  if (incomeTier === 'big_biz') return true;
+  if (direction === 'hookup' || direction === 'pivot') {
+    return incomeTier === '50k_plus';
+  }
+  return true;
+}
 
 export interface BpInput {
   direction: DirectionKey;
@@ -128,14 +141,20 @@ export function renderBp(table: BpTemplateTable, input: BpInput): BpDocument {
   };
 }
 
-/** 脚本验收断言：6 段齐、每段 ≥140 字、无未替换槽位 */
+/** 脚本验收断言：6 段齐、每段 ≥150 字、每段同时引用用户事实与 idea 要素、无未替换槽位 */
 export function assertBpComplete(doc: BpDocument): void {
   if (doc.sections.length !== 6) {
     throw new Error(`BP 段数不为 6（实际 ${doc.sections.length}）`);
   }
   for (const s of doc.sections) {
-    if (s.text.length < 140) {
-      throw new Error(`BP 段 ${s.key} 长度不足 140 字（实际 ${s.text.length}）`);
+    if (s.text.length < 150) {
+      throw new Error(`BP 段 ${s.key} 长度不足 150 字（实际 ${s.text.length}）`);
+    }
+    if (!s.citesUser) {
+      throw new Error(`BP 段 ${s.key} 未引用用户事实（citesUser=false）`);
+    }
+    if (!s.citesIdea) {
+      throw new Error(`BP 段 ${s.key} 未引用该 idea 要素（citesIdea=false）`);
     }
     const unresolved = findUnresolvedSlots(s.text);
     if (unresolved.length > 0) {
