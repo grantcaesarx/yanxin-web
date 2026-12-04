@@ -116,6 +116,7 @@ export function DeepSheet({
                       <IdeaActionPanel
                         direction={direction}
                         idea={idea}
+                        ideaIndex={i}
                         incomeTier={incomeTier}
                         driveLevel={driveLevel}
                         ent={ent}

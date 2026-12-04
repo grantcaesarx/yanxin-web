@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { DeepIdea, Direction, DriveLevel, Entitlements, IncomeTier } from '@/lib/types';
 import { usePaywallMode } from '@/lib/v2/paywall';
+import { buildBpDocument } from '@/lib/v2/bp-builder';
+import { renderFutureDayFallback } from '@/lib/v2/future-day';
 import { PaywallEntry } from '@/components/v2/paywall-entry';
 
 const DRIVE_OPTIONS: readonly { id: DriveLevel; label: string }[] = [
@@ -27,6 +29,7 @@ function driveGuideText(level: DriveLevel): string {
 export function IdeaActionPanel({
   direction,
   idea,
+  ideaIndex,
   incomeTier,
   driveLevel,
   ent,
@@ -35,6 +38,7 @@ export function IdeaActionPanel({
 }: {
   direction: Direction;
   idea: DeepIdea;
+  ideaIndex: number;
   incomeTier: IncomeTier;
   driveLevel: DriveLevel | null;
   ent: Entitlements;
@@ -47,6 +51,29 @@ export function IdeaActionPanel({
   const [lockedNotice, setLockedNotice] = useState<'futureDay' | 'bp' | null>(null);
 
   const isSmallBiz = incomeTier === 'few_k';
+  const ideaKey = `${direction.key}:${ideaIndex}`;
+
+  const bpDoc = useMemo(
+    () =>
+      buildBpDocument({
+        direction: direction.key,
+        ideaKey,
+        idea,
+        section: direction,
+        incomeTier,
+      }),
+    [direction, ideaKey, idea, incomeTier],
+  );
+
+  const futureDayText = useMemo(
+    () =>
+      renderFutureDayFallback({
+        direction: direction.key,
+        ideaTitle: idea.title,
+        proof: idea.ctx.proof || idea.ctx.exp || idea.ctx.cap,
+      }),
+    [direction.key, idea.title, idea.ctx.proof, idea.ctx.exp, idea.ctx.cap],
+  );
 
   const handleOpen = (slot: 'futureDay' | 'bp') => {
     if (mode === 'live') {
@@ -90,8 +117,8 @@ export function IdeaActionPanel({
             })}
           </div>
 
-          {/* 44px 固定槽位：未选中时空白，选中后 160ms fade-up，保证入口卡不跳 */}
-          <div className="mt-3 min-h-[44px]">
+          {/* 64px 固定槽位：375/390 下 3 行 62px 不撑高，保证入口卡不跳 */}
+          <div className="mt-3 min-h-[64px]">
             {driveLevel ? (
               <p
                 key={driveLevel}
@@ -181,25 +208,30 @@ export function IdeaActionPanel({
           className="mt-3 rounded-[14px] border border-line bg-card p-4 text-[13px] leading-[1.7] text-ink"
         >
           <p className="text-[12px] font-semibold text-[var(--v2-ink-soft)]">
-            未来某一天 · 试用期全文
+            未来某一天
           </p>
-          <p className="mt-2">
-            周三晚上八点半，书桌上的台灯刚亮起来，手机屏幕弹出一句熟人发来的消息：「上次你帮我理顺的那套做法太省事了，我朋友也想约你聊聊。」你把杯子往旁边挪了半寸，打开笔记里记着「{idea.title}」的那一页，顺手把第一步的清单发过去——不再反复犹豫，手上的节奏稳稳当当。
-          </p>
+          <p className="mt-2">{futureDayText}</p>
         </div>
       ) : null}
 
       {openContent === 'bp' ? (
         <div
           data-testid="bp-content"
-          className="mt-3 rounded-[14px] border border-line bg-card p-4 text-[13px] leading-[1.7] text-ink"
+          className="mt-3 flex flex-col gap-3 rounded-[14px] border border-line bg-card p-4 text-[13px] leading-[1.7] text-ink"
         >
           <p className="text-[12px] font-semibold text-[var(--v2-ink-soft)]">
-            商业计划书 · {direction.title}
+            商业计划书 · {idea.title}
           </p>
-          <p className="mt-2 text-[var(--v2-ink-soft)]">
-            围绕「{idea.title}」展开：{idea.how}。最小试点：{idea.hook}（完整 6 段模板表随 P0-C 接入）。
-          </p>
+          {bpDoc.sections.map((sec, idx) => (
+            <section key={sec.key} className="border-t border-border/50 pt-2.5 first:border-t-0 first:pt-0">
+              <h4 className="text-[13px] font-semibold text-ink">
+                {idx + 1}. {sec.title}
+              </h4>
+              <p className="mt-1 text-[13px] leading-[1.7] text-[var(--v2-ink-soft)]">
+                {sec.text}
+              </p>
+            </section>
+          ))}
         </div>
       ) : null}
     </div>

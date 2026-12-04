@@ -24,7 +24,17 @@ import type {
   Insight,
   ObstacleOption,
 } from './types';
-import { getIncomeTierOption } from './v2/income-tier';
+import { getIncomeTierOption, isIncomeTier } from './v2/income-tier';
+import { fillVars } from './v2/interpolate';
+import {
+  CUSTOM_OBSTACLE_CELL,
+  OBSTACLE_MATRIX,
+  PREDICTED_BY_DIRECTION,
+  REAL_OBSTACLE_TAIL,
+  TIER_TONE_LINES,
+  isPsychObstacleId,
+  isRealObstacleId,
+} from './v2/obstacle-matrix';
 
 /**
  * MVP：基于用户回答做轻量关键词匹配，模板化拼接出洞察卡内容。
@@ -230,7 +240,12 @@ export function generateDirections(
       verification: buildCriteria(tier, cell.proof, scene),
       // 同一句「会带你走近…」只在第 1 个方向下说一次，三处重复会读成模板
       idealEcho: i === 0 ? idealEcho : undefined,
-      deep: buildDeepIdeas(slot.key ?? FALLBACK_DEEP_KEYS[slot.fallback as FallbackKey], answers),
+      deep: buildDeepIdeas(
+        slot.key ?? FALLBACK_DEEP_KEYS[slot.fallback as FallbackKey],
+        answers,
+        cell.action,
+        incomeTier,
+      ),
     };
   }).map((d) => ({
     ...d,
@@ -247,10 +262,6 @@ interface DeepTemplate {
   title: string;
   how: string;
   hook: string;
-}
-
-function fillVars(template: string, vars: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match: string, key: string) => vars[key] ?? match);
 }
 
 const DEEP_TEMPLATES: Record<DirectionKey, DeepTemplate[]> = {
@@ -568,11 +579,12 @@ const DEEP_TEMPLATES: Record<DirectionKey, DeepTemplate[]> = {
   ],
 };
 
-/** 心理 & 现实障碍池：用于「主动预判」，按 idea 序号轮换，保证 10 条覆盖两类多样障碍 */
-const PSYCH_POOL = ['judged', 'shy', 'selfdoubt', 'procrastinate', 'fail', 'fear'];
-const REAL_POOL = ['notime', 'noexp', 'nomoney', 'nores', 'nomentor'];
-
-function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
+function buildDeepIdeas(
+  key: DirectionKey,
+  answers: Answer[],
+  stepAction?: string,
+  incomeTier?: IncomeTier,
+): DeepIdea[] {
   const cap = getAnswer(answers, 'capability');
   const res = getAnswer(answers, 'resource');
   const exp = getAnswer(answers, 'experience');
@@ -581,6 +593,12 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
   const goal = getAnswer(answers, 'goal');
   const frust = getAnswer(answers, 'frustration');
   const ideal = getAnswer(answers, 'ideal');
+
+  // {proof}：取 capability / experience 中较长者，≤12 字，兜底值不得入选「」
+  const capRaw = cap?.raw?.trim() ?? '';
+  const expRaw = exp?.raw?.trim() ?? '';
+  const longerProof = expRaw.length >= capRaw.length ? expRaw : capRaw;
+  const proof = longerProof ? brief(longerProof, 12) : fb('你做成过的事');
 
   const ctx: DeepIdeaCtx = {
     cap: brief(cap?.raw, 10) || fb('你顺手的那件事'),
@@ -593,16 +611,19 @@ function buildDeepIdeas(key: DirectionKey, answers: Answer[]): DeepIdea[] {
     // 深挖模板里用的是 {frust8}（8 = 第八类信息），与 {frust} 指向同一句话
     frust8: brief(frust?.raw, 26) || fb('那件反复想起来的小事'),
     ideal: brief(ideal?.raw, 16) || fb('你理想里的日子'),
+    direction: key,
+    step: brief(stepAction, 24) || fb('先迈出第一步'),
+    proof,
+    incomeTier: incomeTier ?? 'few_k',
   };
 
-  return (DEEP_TEMPLATES[key] ?? []).map((t, i) => ({
+  const predicted = PREDICTED_BY_DIRECTION[key];
+
+  return (DEEP_TEMPLATES[key] ?? []).map((t) => ({
     title: stripFallbackQuote(fillVars(t.title, ctx)),
     how: stripFallbackQuote(fillVars(t.how, ctx)),
     hook: stripFallbackQuote(fillVars(t.hook, ctx)),
-    predicted: {
-      psychId: PSYCH_POOL[i % PSYCH_POOL.length],
-      realId: REAL_POOL[i % REAL_POOL.length],
-    },
+    predicted: { ...predicted },
     ctx,
   }));
 }
@@ -693,19 +714,47 @@ const OBSTACLE_TEMPLATES: Record<string, ObstacleTemplate> = {
 };
 
 /**
- * 针对用户选中的障碍，返回一条具体可落地的破障建议。
- * 自由输入障碍走 custom 模板；建议引用用户上下文（时间/能力/烦恼场景）让动作真正贴着他走。
+ * 针对用户选中的障碍，返回一条具体可落地的破障建议（v2.0 P0-C 42 格矩阵，保留原签名）。
+ * - 心理 6 类：查 OBSTACLE_MATRIX[direction][id]，末尾追加档位语气句 TIER_TONE_LINES[tier]；
+ * - 现实 5 类：沿用原模板 + 统一追加带 {idea} 的尾巴；
+ * - 自定义：走 CUSTOM_OBSTACLE_CELL（含 {custom}/{idea}/{step}）。
  */
 export function resolveObstacle(idea: DeepIdea, obstacle: ObstacleOption): { advice: string; miniStep: string } {
-  const tpl = OBSTACLE_TEMPLATES[obstacle.id] ?? OBSTACLE_TEMPLATES.custom;
+  const dirKey = (
+    idea.ctx.direction && idea.ctx.direction in OBSTACLE_MATRIX ? idea.ctx.direction : 'content'
+  ) as DirectionKey;
+  const tier: IncomeTier = isIncomeTier(idea.ctx.incomeTier) ? idea.ctx.incomeTier : 'few_k';
+
   const vars: Record<string, string> = {
     ...idea.ctx,
-    idea: idea.title,
+    idea: brief(idea.title, 24),
+    step: idea.ctx.step || brief(idea.hook, 24),
+    proof: idea.ctx.proof || fb('你做成过的事'),
     custom: brief(obstacle.label, 20),
   };
+
+  if (isPsychObstacleId(obstacle.id)) {
+    const cell = OBSTACLE_MATRIX[dirKey][obstacle.id];
+    const body = stripFallbackQuote(fillVars(cell.advice, vars));
+    return {
+      advice: `${body}${TIER_TONE_LINES[tier]}`,
+      miniStep: stripFallbackQuote(fillVars(cell.miniStep, vars)),
+    };
+  }
+
+  if (isRealObstacleId(obstacle.id)) {
+    const tpl = OBSTACLE_TEMPLATES[obstacle.id];
+    const body = stripFallbackQuote(fillVars(tpl.advice, vars));
+    const tail = stripFallbackQuote(fillVars(REAL_OBSTACLE_TAIL, vars));
+    return {
+      advice: `${body}${tail}`,
+      miniStep: stripFallbackQuote(fillVars(tpl.miniStep, vars)),
+    };
+  }
+
   return {
-    advice: stripFallbackQuote(fillVars(tpl.advice, vars)),
-    miniStep: stripFallbackQuote(fillVars(tpl.miniStep, vars)),
+    advice: stripFallbackQuote(fillVars(CUSTOM_OBSTACLE_CELL.advice, vars)),
+    miniStep: stripFallbackQuote(fillVars(CUSTOM_OBSTACLE_CELL.miniStep, vars)),
   };
 }
 
