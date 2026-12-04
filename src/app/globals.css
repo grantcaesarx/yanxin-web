@@ -157,6 +157,12 @@
   --gate-night-2: #f2e0c8;
   --meta-theme: #fff4ee; /* 浏览器主题色 */
 
+  /* v2.0 局部 token（仅用于新增 3 处，不回改 v1 老页面） */
+  --v2-ink-soft: #6b5647;
+  --v2-tag-bg: #f7e6cf;
+  --v2-tag-ink: #8a5a2b;
+  --v2-cta-fill: #cf4433;
+
   color-scheme: light;
 }
 
@@ -230,6 +236,12 @@
   --gate-night-1: #1a130e; /* 转场暗幕 */
   --gate-night-2: #0c0806;
   --meta-theme: #191310; /* 浏览器主题色 */
+
+  /* v2.0 局部 token（仅用于新增 3 处，不回改 v1 老页面） */
+  --v2-ink-soft: #b7a18c;
+  --v2-tag-bg: #3a2a1c;
+  --v2-tag-ink: #e8c08a;
+  --v2-cta-fill: #c24634;
 
   color-scheme: dark;
 }

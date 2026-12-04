@@ -1,4 +1,4 @@
-import type { Answer, CategoryId } from './types';
+import type { Answer, CategoryId, IncomeTier } from './types';
 import { DURATION_BY_TIME } from './questions';
 
 /**
@@ -161,10 +161,26 @@ function guardPasses(key: DirectionKey, answers: Answer[]): boolean {
 }
 
 /**
- * 6 个方向的分数（R14.2）。分流题缺席（自由输入会话、旧会话、crisis）时该行按 0 计。
+ * R14.1 F 行（v2.0 期望月增收档位权重）：
+ * 仅在守卫（R14.2-3）之前加分，不绕过 hookup / making 的必要性守卫。
+ * few_k 为缺省/跳过档，偏轻起步；10k_30k 偏稳健技能变现；50k_plus 偏高杠杆教学/资源；big_biz 偏可放大生意。
+ */
+export const INCOME_TIER_WEIGHTS: Record<IncomeTier, Add> = {
+  few_k: { pivot: 1, content: 1 },
+  '10k_30k': { service: 1, teaching: 1 },
+  '50k_plus': { teaching: 2, service: 1, hookup: 1 },
+  big_biz: { making: 2, hookup: 2, service: 1 },
+};
+
+/**
+ * 6 个方向的分数（R14.2 + v2.0 F 行）。分流题缺席（自由输入会话、旧会话、crisis）时该行按 0 计。
  * 返回顺序＝DIRECTION_ORDER（同分保序在这个顺序上做）。
  */
-export function scoreDirections(answers: Answer[], routing?: Routing): ScoredDirection[] {
+export function scoreDirections(
+  answers: Answer[],
+  routing?: Routing,
+  incomeTier?: IncomeTier,
+): ScoredDirection[] {
   const scores: Record<DirectionKey, number> = {
     content: 0,
     service: 0,
@@ -193,6 +209,13 @@ export function scoreDirections(answers: Answer[], routing?: Routing): ScoredDir
     }
   }
 
+  if (incomeTier) {
+    const tierAdd = INCOME_TIER_WEIGHTS[incomeTier];
+    for (const [key, add] of Object.entries(tierAdd)) {
+      scores[key as DirectionKey] += add ?? 0;
+    }
+  }
+
   // 自由输入：按所属题目的关键词表映射，每个方向每条答案最多 +2（不叠加）
   for (const a of answers) {
     if (isPickAnswer(a)) continue;
@@ -213,8 +236,12 @@ export function scoreDirections(answers: Answer[], routing?: Routing): ScoredDir
 }
 
 /** 取分最高且 ≥ MIN_SCORE 的候选，同分按 DIRECTION_ORDER 保序 */
-export function rankedDirections(answers: Answer[], routing?: Routing): ScoredDirection[] {
-  return scoreDirections(answers, routing)
+export function rankedDirections(
+  answers: Answer[],
+  routing?: Routing,
+  incomeTier?: IncomeTier,
+): ScoredDirection[] {
+  return scoreDirections(answers, routing, incomeTier)
     .filter((d) => d.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score || DIRECTION_ORDER.indexOf(a.key) - DIRECTION_ORDER.indexOf(b.key));
 }

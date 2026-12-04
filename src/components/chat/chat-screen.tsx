@@ -7,6 +7,7 @@ import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { Shell } from '@/components/shell';
 import { MessageList } from '@/components/chat/message-list';
 import { GenerateOverlay } from '@/components/chat/generate-overlay';
+import { IncomeTierScreen } from '@/components/chat/income-tier-screen';
 import { useChatFlow } from '@/hooks/use-chat-flow';
 import { saveSession } from '@/lib/session';
 import { createInsightFromAnswers } from '@/lib/insight';
@@ -24,6 +25,26 @@ export function ChatScreen() {
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [messages, typing, phase]);
+
+  if (!flow.sessionLoaded) {
+    return (
+      <Shell>
+        <div className="flex h-[100dvh] items-center justify-center md:h-[calc(100dvh-4rem)]" />
+      </Shell>
+    );
+  }
+
+  // v2.0 第 0 屏：期望月增收档位（独立一屏，无题号与进度条）
+  if (!flow.incomeTierConfirmed && flow.answered.length === 0) {
+    return (
+      <Shell>
+        <IncomeTierScreen
+          onConfirm={flow.confirmIncomeTier}
+          onSkip={flow.skipIncomeTier}
+        />
+      </Shell>
+    );
+  }
 
   return (
     <Shell>
@@ -84,7 +105,11 @@ export function ChatScreen() {
       {phase === 'generating' ? (
         <GenerateOverlay
           onDone={() => {
-            const insight = createInsightFromAnswers(flow.answered, flow.routing ?? undefined);
+            const insight = createInsightFromAnswers(
+              flow.answered,
+              flow.routing ?? undefined,
+              flow.incomeTier,
+            );
             saveSession({ insight });
             router.push('/insight');
           }}

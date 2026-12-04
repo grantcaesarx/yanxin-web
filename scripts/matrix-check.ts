@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInsightFromAnswers } from '../src/lib/insight';
 import { scoreDirections, type Routing } from '../src/lib/direction-score';
-import type { Answer } from '../src/lib/types';
+import type { Answer, IncomeTier } from '../src/lib/types';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(
@@ -105,6 +105,47 @@ const freeText: Answer[] = [
 const noRouting = createInsightFromAnswers(freeText);
 console.log(`\n自由输入（无分流）：${noRouting.directions.map((d) => d.key).join(' > ')}`);
 check(noRouting.directions.length === 3, 'R14.2-6：自由输入会话出卡方向数不为 3');
+
+// v2.0 F 行（incomeTier）回归：4 档各跑 12 组 + AC3 守卫 + 换档差异
+const tiers: IncomeTier[] = ['few_k', '10k_30k', '50k_plus', 'big_biz'];
+console.log('\n## v2.0 F 行（incomeTier）12 组回归');
+for (const tier of tiers) {
+  const tierTriples = new Set(
+    matrix.map((g) =>
+      createInsightFromAnswers(g.answers, g.routing, tier)
+        .directions.map((d) => d.key)
+        .join('>'),
+    ),
+  );
+  console.log(`  档位 ${tier}：有序三元组 ${tierTriples.size} 种（下限 8）`);
+  check(tierTriples.size >= 8, `v2.0 F 行（${tier}）：有序三元组只有 ${tierTriples.size} 种，少于 8`);
+}
+
+// AC3 守卫在最高档 big_biz 下仍必须生效
+for (const group of data.groups.filter((g) => g.id.startsWith('ac3-'))) {
+  const scores = new Map(
+    scoreDirections(group.answers, group.routing, 'big_biz').map((s) => [s.key, s.score]),
+  );
+  if (group.id === 'ac3-hookup') {
+    check(scores.get('hookup') === 0, 'v2.0 F 行 AC3①：big_biz 下 hookup 分数未清零');
+  }
+  if (group.id === 'ac3-making') {
+    check(scores.get('making') === 0, 'v2.0 F 行 AC3②：big_biz 下 making 分数未清零');
+  }
+}
+
+// 换档确实改变推荐顺序（至少 1 组在 few_k vs big_biz 间方向有序三元组不同）
+const tierDiffCount = matrix.filter((g) => {
+  const a = createInsightFromAnswers(g.answers, g.routing, 'few_k')
+    .directions.map((d) => d.key)
+    .join('>');
+  const b = createInsightFromAnswers(g.answers, g.routing, 'big_biz')
+    .directions.map((d) => d.key)
+    .join('>');
+  return a !== b;
+}).length;
+console.log(`  few_k vs big_biz 产生差异组数：${tierDiffCount} / ${matrix.length}`);
+check(tierDiffCount >= 1, 'v2.0 F 行：few_k 与 big_biz 在 12 组上无任何差异');
 
 console.log(failed ? '\nMATRIX: FAIL' : '\nMATRIX: PASS');
 if (failed) process.exit(1);

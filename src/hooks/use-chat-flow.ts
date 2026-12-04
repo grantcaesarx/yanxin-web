@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { Answer, ChatMessage, Question, QuestionOption } from '@/lib/types';
+import type { Answer, ChatMessage, IncomeTier, Question, QuestionOption } from '@/lib/types';
 import type { InputMode } from '@/lib/events/types';
 import type { Routing } from '@/lib/direction-score';
 import { isPickAnswer } from '@/lib/direction-score';
 import { QUESTIONS, TOTAL_STEPS, hasRequiredCategories } from '@/lib/questions';
 import { detectCrisis, SOFT_NOTICE } from '@/lib/safety';
 import { clearSession, loadSession, saveSession } from '@/lib/session';
+import { DEFAULT_INCOME_TIER } from '@/lib/v2/income-tier';
 import {
   CLOSING_TEXT,
   EMPTY_STATE,
@@ -52,6 +53,12 @@ export function useChatFlow() {
   const routingRef = useRef<Routing | null>(null);
   const routingAskedRef = useRef(false);
 
+  // v2.0 第 0 屏：期望月增收档位
+  const [incomeTier, setIncomeTier] = useState<IncomeTier>(DEFAULT_INCOME_TIER);
+  const [incomeTierSkipped, setIncomeTierSkipped] = useState<boolean>(true);
+  const [incomeTierConfirmed, setIncomeTierConfirmed] = useState<boolean>(false);
+  const [sessionLoaded, setSessionLoaded] = useState<boolean>(false);
+
   const timerRef = useRef<number[]>([]);
   useEffect(() => {
     const timers = timerRef.current;
@@ -80,16 +87,54 @@ export function useChatFlow() {
     const restoredRouting = session?.routing ?? null;
     routingRef.current = restoredRouting;
     setRouting(restoredRouting);
+
+    const restoredTier = session?.incomeTier ?? DEFAULT_INCOME_TIER;
+    const restoredSkipped = session?.incomeTierSkipped ?? true;
+    const restoredConfirmed = session?.incomeTierConfirmed ?? restoredAnswers.length > 0;
+    setIncomeTier(restoredTier);
+    setIncomeTierSkipped(restoredSkipped);
+    setIncomeTierConfirmed(restoredConfirmed);
+    setSessionLoaded(true);
+
     const restored = restoredAnswers.length > 0;
     trackChatView(restored);
     if (restored) {
       // AC9/AC10：硬停过的会话直接进 crisis 态，不追问，也不拿危机句去生成卡
       dispatch({ type: 'restore', answers: restoredAnswers, crisis: session?.crisis === true });
-    } else {
+    } else if (restoredConfirmed) {
       boot();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** v2.0 第 0 屏：确认选中档位 */
+  const confirmIncomeTier = useCallback(
+    (tier: IncomeTier) => {
+      setIncomeTier(tier);
+      setIncomeTierSkipped(false);
+      setIncomeTierConfirmed(true);
+      saveSession({
+        incomeTier: tier,
+        incomeTierSkipped: false,
+        incomeTierConfirmed: true,
+      });
+      boot();
+    },
+    [boot],
+  );
+
+  /** v2.0 第 0 屏：跳过（按 few_k 算） */
+  const skipIncomeTier = useCallback(() => {
+    setIncomeTier(DEFAULT_INCOME_TIER);
+    setIncomeTierSkipped(true);
+    setIncomeTierConfirmed(true);
+    saveSession({
+      incomeTier: DEFAULT_INCOME_TIER,
+      incomeTierSkipped: true,
+      incomeTierConfirmed: true,
+    });
+    boot();
+  }, [boot]);
 
   // 恢复会话后：危机态不补问题；否则追加当前未答的追问（下标 = answered.length）
   useEffect(() => {
@@ -256,12 +301,11 @@ export function useChatFlow() {
     routingRef.current = null;
     routingAskedRef.current = false;
     setRouting(null);
+    setIncomeTier(DEFAULT_INCOME_TIER);
+    setIncomeTierSkipped(true);
+    setIncomeTierConfirmed(false);
     dispatch({ type: 'restart' });
-    later(() => {
-      dispatch({ type: 'welcome' });
-      later(() => dispatch({ type: 'reveal', next: QUESTIONS[0] }), 750);
-    }, 0);
-  }, [later]);
+  }, []);
 
   const activeQuestion = findActiveQuestion(messages, phase);
   const remaining = TOTAL_STEPS - answered.length;
@@ -288,6 +332,12 @@ export function useChatFlow() {
     progressPct,
     routingPending,
     routing,
+    incomeTier,
+    incomeTierSkipped,
+    incomeTierConfirmed,
+    sessionLoaded,
+    confirmIncomeTier,
+    skipIncomeTier,
     onPick,
     onFreeText,
     onRouting,

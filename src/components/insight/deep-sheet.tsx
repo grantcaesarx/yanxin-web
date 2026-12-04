@@ -1,23 +1,36 @@
 'use client';
 
+import { useState } from 'react';
 import { ArrowLeft, ChevronDown, Sparkles } from 'lucide-react';
-import type { Direction } from '@/lib/types';
+import type { Direction, DriveLevel, Entitlements, IncomeTier } from '@/lib/types';
 import { ObstacleBlock } from './obstacle-block';
+import { IdeaActionPanel } from '@/components/v2/idea-action-panel';
 
 /**
  * 「继续深入」深挖面板：全屏底部滑入，移动端优先。
- * 展示某个方向 10+ 条贴合用户处境的行动灵感。
+ * 展示某个方向 10+ 条贴合用户处境的行动灵感；选中 1 条后展开动力屏与两处 PaywallEntry。
  */
 export function DeepSheet({
   direction,
   index,
+  incomeTier,
+  driveLevel,
+  ent,
+  onSelectDrive,
+  onMarkExperienced,
   onClose,
 }: {
   direction: Direction;
   index: number;
+  incomeTier: IncomeTier;
+  driveLevel: DriveLevel | null;
+  ent: Entitlements;
+  onSelectDrive: (level: DriveLevel) => void;
+  onMarkExperienced: (slot: 'bp' | 'futureDay') => void;
   onClose: () => void;
 }) {
   const total = direction.deep.length;
+  const [pickedIdeaIdx, setPickedIdeaIdx] = useState<number | null>(null);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-cream animate-sheet-in">
@@ -88,6 +101,29 @@ export function DeepSheet({
                   </p>
                   {/* 障碍识别 + 破障 */}
                   <ObstacleBlock idea={idea} />
+
+                  {/* v2.0 选中 1 个 idea → 动力屏 + 未来某一天 / BP 入口 */}
+                  <div className="mt-3 border-t border-border/60 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setPickedIdeaIdx(pickedIdeaIdx === i ? null : i)}
+                      className="inline-flex h-9 items-center rounded-xl border border-line bg-cream px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand/50"
+                    >
+                      {pickedIdeaIdx === i ? '收起这一条的下一步' : '就选这条，看下一步'}
+                    </button>
+
+                    {pickedIdeaIdx === i ? (
+                      <IdeaActionPanel
+                        direction={direction}
+                        idea={idea}
+                        incomeTier={incomeTier}
+                        driveLevel={driveLevel}
+                        ent={ent}
+                        onSelectDrive={onSelectDrive}
+                        onMarkExperienced={onMarkExperienced}
+                      />
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </article>

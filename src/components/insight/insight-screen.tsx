@@ -18,9 +18,13 @@ import {
 import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
 import { DeepSheet } from '@/components/insight/deep-sheet';
-import { loadSession, clearSession } from '@/lib/session';
+import { loadSession, saveSession, clearSession } from '@/lib/session';
+import { createInsightFromAnswers } from '@/lib/insight';
 import { trackInsightView } from '@/lib/events/funnel';
-import type { Direction, Insight } from '@/lib/types';
+import { DEFAULT_INCOME_TIER, INCOME_TIER_OPTIONS } from '@/lib/v2/income-tier';
+import { BUILD_INFO } from '@/lib/v2/paywall';
+import type { Answer, Direction, DriveLevel, Entitlements, IncomeTier, Insight } from '@/lib/types';
+import type { Routing } from '@/lib/direction-score';
 
 function formatDate(ts: number) {
   const d = new Date(ts);
@@ -31,6 +35,11 @@ function formatDate(ts: number) {
 export function InsightScreen() {
   const router = useRouter();
   const [insight, setInsight] = useState<Insight | null>(null);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [routing, setRouting] = useState<Routing | null>(null);
+  const [incomeTier, setIncomeTier] = useState<IncomeTier>(DEFAULT_INCOME_TIER);
+  const [driveLevel, setDriveLevel] = useState<DriveLevel | null>(null);
+  const [ent, setEnt] = useState<Entitlements>({ bp: false, futureDay: false });
   const [loaded, setLoaded] = useState(false);
   const [activeDir, setActiveDir] = useState<Direction | null>(null);
   const [copied, setCopied] = useState(false);
@@ -39,10 +48,42 @@ export function InsightScreen() {
     const session = loadSession();
     const card = session?.insight ?? null;
     setInsight(card);
+    setAnswers(session?.answers ?? []);
+    setRouting(session?.routing ?? null);
+    setIncomeTier(session?.incomeTier ?? card?.incomeTier ?? DEFAULT_INCOME_TIER);
+    setDriveLevel(session?.driveLevel ?? null);
+    setEnt(session?.ent ?? { bp: false, futureDay: false });
     setLoaded(true);
     // 契约 §3 第 6 行：只有真拿到卡才发；无卡的兜底分支不发
     if (session?.insight) trackInsightView(session.answers.length);
   }, []);
+
+  const handleChangeTier = (nextTier: IncomeTier) => {
+    if (nextTier === incomeTier) return;
+    setIncomeTier(nextTier);
+    const nextInsight =
+      answers.length > 0
+        ? createInsightFromAnswers(answers, routing ?? undefined, nextTier)
+        : insight;
+    if (nextInsight) setInsight(nextInsight);
+    saveSession({
+      incomeTier: nextTier,
+      incomeTierSkipped: false,
+      incomeTierConfirmed: true,
+      ...(nextInsight ? { insight: nextInsight } : {}),
+    });
+  };
+
+  const handleSelectDrive = (level: DriveLevel) => {
+    setDriveLevel(level);
+    saveSession({ driveLevel: level });
+  };
+
+  const handleMarkExperienced = (slot: 'bp' | 'futureDay') => {
+    const nextEnt: Entitlements = { ...ent, [slot]: true };
+    setEnt(nextEnt);
+    saveSession({ ent: nextEnt });
+  };
 
   if (!loaded) {
     return (
@@ -172,6 +213,28 @@ export function InsightScreen() {
               {/* ③ 3 个搞钱方向 */}
               <section className="relative border-b border-dashed border-ink-soft/25 py-6">
                 <SectionTag index="03" label="3 个搞钱方向" icon={Lightbulb} />
+                {/* v2.0 期望月增收档位切换：卡面可改，改后重算方向与愿景量级 */}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5" data-testid="insight-tier-switcher">
+                  <span className="text-[0.75rem] text-env-dim">当前按档位：</span>
+                  {INCOME_TIER_OPTIONS.map((opt) => {
+                    const active = opt.id === incomeTier;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleChangeTier(opt.id)}
+                        aria-pressed={active}
+                        className={`rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors ${
+                          active
+                            ? 'border-env-seal-deep bg-env-seal-deep text-white'
+                            : 'border-ink-soft/20 bg-env-card text-ink-soft/80 hover:border-env-seal-deep/50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <div className="mt-4 flex flex-col gap-4">
                   {insight.directions.map((dir, i) => (
                     <div key={dir.title} className="rounded-2xl border border-ink-soft/15 bg-env-card p-4 shadow-[0_4px_14px_-10px_rgb(58_45_34/0.4)]">
@@ -302,12 +365,23 @@ export function InsightScreen() {
         <p className="mt-4 text-center text-[0.7rem] text-muted-foreground/80">
           这封信由言心基于你的回答整理，仅供思路参考 · 不构成投资与职业建议
         </p>
+        <p
+          data-testid="build-version-info"
+          className="mt-1 text-center font-mono text-[0.65rem] text-muted-foreground/60"
+        >
+          {BUILD_INFO.appVersion} · paywall:{BUILD_INFO.paywallMode}
+        </p>
       </div>
 
       {activeDir ? (
         <DeepSheet
           direction={activeDir}
           index={insight.directions.findIndex((d) => d.title === activeDir.title)}
+          incomeTier={incomeTier}
+          driveLevel={driveLevel}
+          ent={ent}
+          onSelectDrive={handleSelectDrive}
+          onMarkExperienced={handleMarkExperienced}
           onClose={() => setActiveDir(null)}
         />
       ) : null}

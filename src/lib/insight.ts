@@ -20,9 +20,11 @@ import type {
   DeepIdea,
   DeepIdeaCtx,
   Direction,
+  IncomeTier,
   Insight,
   ObstacleOption,
 } from './types';
+import { getIncomeTierOption } from './v2/income-tier';
 
 /**
  * MVP：基于用户回答做轻量关键词匹配，模板化拼接出洞察卡内容。
@@ -192,14 +194,18 @@ const FALLBACK_DEEP_KEYS: Record<FallbackKey, DirectionKey> = {
  * 方向组合（R14）：按权重表打分取前 3，同分按固定顺序保序；
  * 兜底只在候选 < 3 时启用（R14.2-4）。
  */
-export function generateDirections(answers: Answer[], routing?: Routing): Direction[] {
+export function generateDirections(
+  answers: Answer[],
+  routing?: Routing,
+  incomeTier?: IncomeTier,
+): Direction[] {
   const tier = tierForAnswer(answers);
   const scene = sceneName(answers);
   const ideal = getAnswer(answers, 'ideal');
   const idealText = brief(ideal?.raw, 26) || fb('你理想里的生活');
   const idealEcho = `这个方向，会带你一步步走近：「${idealText}」`;
 
-  const picks = rankedDirections(answers, routing).slice(0, 3);
+  const picks = rankedDirections(answers, routing, incomeTier).slice(0, 3);
   const slots: Array<{ key?: DirectionKey; fallback?: FallbackKey }> = picks.map((p) => ({
     key: p.key,
   }));
@@ -705,7 +711,11 @@ export function resolveObstacle(idea: DeepIdea, obstacle: ObstacleOption): { adv
 
 /** 完整洞察卡 -------------------------------------------------------- */
 
-export function createInsightFromAnswers(answers: Answer[], routing?: Routing): Insight {
+export function createInsightFromAnswers(
+  answers: Answer[],
+  routing?: Routing,
+  incomeTier?: IncomeTier,
+): Insight {
   const cap = getAnswer(answers, 'capability');
   const resource = getAnswer(answers, 'resource');
   const exp = getAnswer(answers, 'experience');
@@ -720,7 +730,8 @@ export function createInsightFromAnswers(answers: Answer[], routing?: Routing): 
   const frustText = brief(frust?.raw, 32) || fb('那件反复想起来、有点烦的小事');
   const idealText = brief(ideal?.raw, 28) || fb('你理想里的生活');
 
-  const directions = generateDirections(answers, routing);
+  const directions = generateDirections(answers, routing, incomeTier);
+  const tierOpt = incomeTier ? getIncomeTierOption(incomeTier) : null;
 
   // ①关于你：固定 3 段（能力 / 经历 / 烦恼）。三类都在门槛内，到卡时必有值；
   // 不用兜底段补位（不拿程序写的句子冒充她的经历）。
@@ -751,7 +762,9 @@ export function createInsightFromAnswers(answers: Answer[], routing?: Routing): 
       ].map(stripFallbackQuote),
       future: [
         `已经把「${capText}」做成了第一件能交付给别人看的小东西`,
-        '每周都收到一条真实反馈——哪怕只是一句「有用」',
+        tierOpt
+          ? `朝着「${tierOpt.visionScale}」的量级，每周都收到一条真实反馈`
+          : '每周都收到一条真实反馈——哪怕只是一句「有用」',
         `离「${idealText}」这样的日子，真的近了一个台阶`,
       ].map(stripFallbackQuote),
     },
@@ -773,6 +786,7 @@ export function createInsightFromAnswers(answers: Answer[], routing?: Routing): 
       '这周就能拿到一次反馈。',
       '正对着你说的那件烦心事。',
     ],
+    ...(incomeTier ? { incomeTier } : {}),
     createdAt: Date.now(),
   };
 }

@@ -114,6 +114,25 @@ export type ChatMessage =
   | { id: string; role: 'ai'; kind: 'closing'; text: string }
   | { id: string; role: 'user'; kind: 'answer'; text: string };
 
+/** 期望月增收档位（v2.0 第 0 屏） */
+export type IncomeTier = 'few_k' | '10k_30k' | '50k_plus' | 'big_biz';
+
+/** 动力题档位（v2.0 动力屏） */
+export type DriveLevel = 'now' | 'almost' | 'unsure';
+
+/** 试用期体验态（v2.0：未体验 → 已体验） */
+export interface Entitlements {
+  bp: boolean;
+  futureDay: boolean;
+}
+
+/** 「未来某一天」缓存 */
+export interface FutureDayCache {
+  text: string;
+  source: 'model' | 'fallback';
+  ideaKey: string;
+}
+
 /** 洞察卡（mock 生成） */
 export interface Insight {
   /** 关于你：主题句 */
@@ -137,6 +156,8 @@ export interface Insight {
   };
   /** 选型逻辑简述 */
   whyThese: string[];
+  /** 生成该卡时使用的期望月增收档位（v2.0） */
+  incomeTier?: IncomeTier;
   /** 生成时间戳 */
   createdAt: number;
 }
