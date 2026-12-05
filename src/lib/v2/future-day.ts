@@ -1,6 +1,6 @@
 import type { DirectionKey } from '../direction-score';
 import type { DriveLevel, IncomeTier } from '../types';
-import { fillVars } from './interpolate';
+import { fillVars, hasBalancedQuotes, safeTrim } from './interpolate';
 
 /**
  * v2.0「未来某一天」纯函数模块（ADR-002 D2）：
@@ -38,11 +38,12 @@ export function scrub(text: string): string {
 const FORBIDDEN_OUTPUT_RE =
   /月入|年入|\d+\s*万|\d+\s*元|一定能|一定可以|保证|稳赚|你会成功/;
 
-/** 输出后置校验：250–400 字 + 0 收益数字承诺 + 0「你会成功」 */
+/** 输出后置校验：250–400 字 + 0 收益数字承诺 + 0「你会成功」 + 引号配平 */
 export function validateFutureDayOutput(text: string): boolean {
   const trimmed = text.trim();
   if (trimmed.length < 250 || trimmed.length > 400) return false;
   if (FORBIDDEN_OUTPUT_RE.test(trimmed)) return false;
+  if (!hasBalancedQuotes(trimmed)) return false;
   return true;
 }
 
@@ -67,8 +68,8 @@ export function renderFutureDayFallback(input: {
   ideaTitle: string;
   proof?: string;
 }): string {
-  const rawIdea = input.ideaTitle.replace(/[「」]/g, '').trim().slice(0, 22) || '这件事';
-  const rawProof = (input.proof ?? '').replace(/[「」]/g, '').trim().slice(0, 12) || '你顺手就会的本事';
+  const rawIdea = safeTrim(input.ideaTitle.replace(/[「」『』]/g, ''), 22) || '这件事';
+  const rawProof = safeTrim((input.proof ?? '').replace(/[「」『』]/g, ''), 12) || '你顺手就会的本事';
   const tpl = FALLBACK_STORIES[input.direction] ?? FALLBACK_STORIES.content;
   return fillVars(tpl, { idea: rawIdea, proof: rawProof });
 }

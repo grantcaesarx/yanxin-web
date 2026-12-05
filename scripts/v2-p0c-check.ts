@@ -114,7 +114,29 @@ for (const dir of DIRECTION_ORDER) {
     );
   }
 }
-console.log(`  ✓ BP 36 段（≥150 字 + citesUser/citesIdea）与 6×4 判断表全部 PASS`);
+// 3b. 超长含引号变量截断回归（确保不截断未闭合引号，且补「…」）
+const longQuotedIdea = {
+  ...sampleIdea,
+  title: '把「职场里最卡人的汇报模板」拆成三步清单发给同频的人一起用',
+  how: '先用你最顺手的方式整理一份「下班后半小时就能上手的实操清单（含三个真实案例与避坑提示）」，再发给身边五个熟人试读',
+};
+for (const dir of DIRECTION_ORDER) {
+  const doc = renderBp(BP_TEMPLATES, {
+    direction: dir,
+    ideaKey: `${dir}:long`,
+    idea: longQuotedIdea,
+    section: sampleDir,
+    incomeTier: '10k_30k',
+  });
+  assertBpComplete(doc);
+  const fdLong = renderFutureDayFallback({
+    direction: dir,
+    ideaTitle: longQuotedIdea.title,
+    proof: '帮朋友理顺「整套小红书内容排期表」',
+  });
+  check(validateFutureDayOutput(fdLong), `超长含引号输入下未来某一天 ${dir} 校验失败`);
+}
+console.log(`  ✓ BP 36 段（≥150 字 + 双引用 + 引号配平）与 6×4 判断表全部 PASS`);
 
 // 4. 未来某一天 6 方向保底 + scrub 6 类脱敏
 for (const dir of DIRECTION_ORDER) {

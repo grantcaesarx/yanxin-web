@@ -1,6 +1,6 @@
 import type { DirectionKey } from '../direction-score';
 import type { DeepIdea, Direction, IncomeTier } from '../types';
-import { fillVars, findUnresolvedSlots } from './interpolate';
+import { fillVars, findUnresolvedSlots, hasBalancedQuotes, safeTrim } from './interpolate';
 
 /**
  * v2.0 BP 6 段数据结构与纯函数渲染器（ADR-002 D1）。
@@ -77,9 +77,7 @@ function stripFallback(text: string): string {
 }
 
 function trimTo(text: string | undefined, max: number): string {
-  if (!text) return '';
-  const clean = stripFallback(text).trim();
-  return clean.length > max ? clean.slice(0, max) : clean;
+  return safeTrim(text, max);
 }
 
 /** 纯函数，无 IO、无随机、无时间 */
@@ -155,6 +153,9 @@ export function assertBpComplete(doc: BpDocument): void {
     }
     if (!s.citesIdea) {
       throw new Error(`BP 段 ${s.key} 未引用该 idea 要素（citesIdea=false）`);
+    }
+    if (!hasBalancedQuotes(s.text)) {
+      throw new Error(`BP 段 ${s.key} 存在未闭合引号或括号`);
     }
     const unresolved = findUnresolvedSlots(s.text);
     if (unresolved.length > 0) {
