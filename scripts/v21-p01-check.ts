@@ -336,7 +336,23 @@ async function main() {
       ),
   });
   check(outSafety.source === 'fallback' && outSafety.reason === 'safety_blocked', '输出侧二道安全闸未拦截');
-  console.log('  ✓ 输出侧二道安全闸 PASS');
+
+  // 8b. 输出侧禁用词 / 未填占位符校验（R1-AC5 / R3-AC2 / R3-AC6）
+  const outForbidden = await generate({
+    task: 'daily',
+    promptVersion: 'test',
+    system: 'sys',
+    user: '普通输入',
+    schema: simpleSchema,
+    configOverride: FAKE_CONFIG,
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: '{"reply":"稳赚月入3万，【你的名字】试试{idea}"}' } }] }),
+        { status: 200 },
+      ),
+  });
+  check(outForbidden.source === 'fallback' && outForbidden.reason === 'invalid', '输出侧禁用词/占位符未拦截');
+  console.log('  ✓ 输出侧二道安全闸 + 禁用词/占位符校验 PASS');
 
   // 9. 静态边界检查：src/components/** 不得 import lib/llm/*
   const here = path.dirname(fileURLToPath(import.meta.url));

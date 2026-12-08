@@ -2,7 +2,7 @@ import type { ZodType } from 'zod';
 import { isLlmConfigured, LLM_ENV, type LlmEnvConfig } from './env';
 import { scrubOutboundText } from './pii';
 import { repairJson } from './repair';
-import { containsCrisisOutput } from './safety';
+import { containsCrisisOutput, containsForbiddenOrPlaceholderOutput } from './safety';
 import { detectCrisis } from '@/lib/safety';
 
 /**
@@ -223,7 +223,7 @@ export async function generate<T>(req: GenerateRequest<T>): Promise<GenResult<T>
     return { source: 'fallback', reason: 'invalid' };
   }
 
-  // 6. 输出侧二道安全闸
+  // 6. 输出侧二道安全闸（危机优先）+ 禁用词/未填占位符校验（R1-AC5）
   if (containsCrisisOutput(parsed.data)) {
     logCall({
       task: req.task,
@@ -236,6 +236,20 @@ export async function generate<T>(req: GenerateRequest<T>): Promise<GenResult<T>
       fallback: true,
     });
     return { source: 'fallback', reason: 'safety_blocked' };
+  }
+
+  if (containsForbiddenOrPlaceholderOutput(parsed.data)) {
+    logCall({
+      task: req.task,
+      model: config.model,
+      promptVersion: req.promptVersion,
+      ms: Date.now() - startedAt,
+      inTok: attempt.inTok,
+      outTok: attempt.outTok,
+      outcome: 'invalid',
+      fallback: true,
+    });
+    return { source: 'fallback', reason: 'invalid' };
   }
 
   logCall({

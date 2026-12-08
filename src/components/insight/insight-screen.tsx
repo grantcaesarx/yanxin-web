@@ -369,7 +369,24 @@ export function InsightScreen() {
           />
           {profile ? (
             <>
-              <DailyCheckinCard profile={profile} onUpdated={refreshProfile} />
+              {profile.dailyEntries.length > 0 ||
+              (profile.activeDays[0] && profile.todayDate > profile.activeDays[0]) ? (
+                <DailyCheckinCard profile={profile} onUpdated={refreshProfile} />
+              ) : (
+                <section
+                  id="daily-checkin"
+                  data-testid="daily-checkin-tomorrow"
+                  className="rounded-[20px] border border-dashed border-line bg-cream/40 p-5"
+                >
+                  <p className="text-[12px] font-semibold text-brand">每日 1 分钟能量账单</p>
+                  <p className="mt-1 text-[13.5px] font-medium text-ink">
+                    今天已完成第 1 天草图，明天 00:00 起这里会出现每日 1 分钟入口。
+                  </p>
+                  <p className="mt-1 text-[12px] text-[var(--v2-ink-soft)]">
+                    累计满 3 天解锁初版配方（85 分），满 7 天调到 95 分版。
+                  </p>
+                </section>
+              )}
               <RecipeCard
                 profile={profile}
                 onUpdated={refreshProfile}
