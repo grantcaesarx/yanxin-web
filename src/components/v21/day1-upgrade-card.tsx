@@ -37,10 +37,12 @@ function buildLocalDay1(insight: Insight): Day1ModelData {
 export function Day1UpgradeCard({
   answers,
   incomeTier,
+  routing,
   insight,
 }: {
   answers: Answer[];
   incomeTier: IncomeTier;
+  routing?: 'money' | 'craft' | null;
   insight: Insight;
 }) {
   const fallbackData = useMemo(() => buildLocalDay1(insight), [insight]);
@@ -50,6 +52,18 @@ export function Day1UpgradeCard({
   useEffect(() => {
     setData(fallbackData);
     if (answers.length === 0) return;
+
+    const cacheKey = `yanxin:day1:${incomeTier}:${routing ?? 'none'}:${answers.map((a) => a.raw).join('|').slice(0, 120)}`;
+    try {
+      const cached = window.sessionStorage.getItem(cacheKey);
+      if (cached) {
+        setData(JSON.parse(cached) as Day1ModelData);
+        return;
+      }
+    } catch {
+      /* 忽略 sessionStorage 异常 */
+    }
+
     let cancelled = false;
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 15_000);
@@ -62,7 +76,11 @@ export function Day1UpgradeCard({
           signal: controller.signal,
           body: JSON.stringify({
             task: 'day1',
-            payload: { answers, incomeTier },
+            payload: {
+              answers,
+              incomeTier,
+              ...(routing ? { routing } : {}),
+            },
           }),
         });
         if (!res.ok || cancelled) return;
@@ -72,6 +90,11 @@ export function Day1UpgradeCard({
         };
         if (!cancelled && !json.crisis && json.data?.copyableArtifact) {
           setData(json.data);
+          try {
+            window.sessionStorage.setItem(cacheKey, JSON.stringify(json.data));
+          } catch {
+            /* 忽略 */
+          }
         }
       } catch {
         /* 静默保底，不展示任何错误提示 */
@@ -85,7 +108,7 @@ export function Day1UpgradeCard({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [answers, incomeTier, fallbackData]);
+  }, [answers, incomeTier, routing, fallbackData]);
 
   const handleCopy = async () => {
     try {

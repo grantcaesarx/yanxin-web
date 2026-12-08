@@ -356,7 +356,12 @@ export function InsightScreen() {
 
         {/* v2.1 第 1 天升级 + 预期管理卡 + 每日 1 分钟能量账单 + 3/7 天错位副业配方 */}
         <div className="mt-6 space-y-4">
-          <Day1UpgradeCard answers={answers} incomeTier={incomeTier} insight={insight} />
+          <Day1UpgradeCard
+            answers={answers}
+            incomeTier={incomeTier}
+            routing={routing}
+            insight={insight}
+          />
           <ExpectationCard
             onStartDaily={() => {
               document.getElementById('daily-checkin')?.scrollIntoView({ behavior: 'smooth' });

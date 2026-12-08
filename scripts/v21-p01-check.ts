@@ -176,8 +176,34 @@ async function main() {
       }),
     }),
   );
-  const crisisJson = (await crisisRes.json()) as { crisis?: boolean; card?: { title?: string } };
-  check(crisisRes.status === 200 && crisisJson.crisis === true && Boolean(crisisJson.card?.title), 'route 危机硬停失败');
+  const crisisJson = (await crisisRes.json()) as { crisis?: boolean; source?: string; card?: { title?: string } };
+  check(
+    crisisRes.status === 200 &&
+      crisisJson.crisis === true &&
+      crisisJson.source === 'crisis' &&
+      Boolean(crisisJson.card?.title),
+    'route 危机硬停失败',
+  );
+
+  // 4b. soft 危机同样 0 出站并返回 softNotice + 本地保底（R8-AC2）
+  const softRes = await generatePost(
+    new Request('http://localhost/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        task: 'daily',
+        payload: { date: '2026-12-08', energy: 'drain', note: '我真的撑不下去了' },
+      }),
+    }),
+  );
+  const softJson = (await softRes.json()) as { softNotice?: string; source?: string; data?: { reply?: string } };
+  check(
+    softRes.status === 200 &&
+      Boolean(softJson.softNotice) &&
+      softJson.source === 'fallback' &&
+      Boolean(softJson.data?.reply),
+    `soft 危机 0 出站校验失败: ${JSON.stringify(softJson)}`,
+  );
 
   let crisisFetchCalls = 0;
   const crisisGw = await generate({

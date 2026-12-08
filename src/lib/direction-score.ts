@@ -58,7 +58,11 @@ const PICK_WEIGHTS: ReadonlyArray<{ category: WeightCategory; label: string; add
   { category: 'resource', label: '有点闲钱可以试错', add: { making: 1 } },
   { category: 'resource', label: '时间比较弹性', add: { pivot: 1, content: 1 } },
   { category: 'resource', label: '目前比较空白', add: {} },
-  // 兴趣（第 6 题）
+  // 惊讶与不解测试（第 6 题，id 保持 interest；保留旧 label 兼容存量会话）
+  { category: 'interest', label: '写个东西、拍条东西，半天说不明白', add: { content: 2 } },
+  { category: 'interest', label: '跟人谈事、协调关系，越弄越僵', add: { hookup: 2 } },
+  { category: 'interest', label: '做具体的东西，总做得毛毛躁躁', add: { making: 2 } },
+  { category: 'interest', label: '账算不清、计划排不明白、一团乱', add: { content: 1, teaching: 1 } },
   { category: 'interest', label: '写东西和表达', add: { content: 2 } },
   { category: 'interest', label: '和人打交道', add: { hookup: 2 } },
   { category: 'interest', label: '动手做东西', add: { making: 2 } },
@@ -143,16 +147,20 @@ function anyFreeText(answers: Answer[], categories: CategoryId[], words: string[
 /** R14.2-3 守卫：hookup / making 必须有支撑，不许靠别项分数硬凑 */
 function guardPasses(key: DirectionKey, answers: Answer[]): boolean {
   if (key === 'hookup') {
+    const interestPick = findPickAnswer(answers, 'interest')?.picked;
     return (
       findPickAnswer(answers, 'resource')?.picked === '身边有人脉' ||
-      findPickAnswer(answers, 'interest')?.picked === '和人打交道' ||
+      interestPick === '跟人谈事、协调关系，越弄越僵' ||
+      interestPick === '和人打交道' ||
       findPickAnswer(answers, 'experience')?.picked === '组织或带过一群人' ||
       anyFreeText(answers, HOOKUP_GUARD_CATEGORIES, HOOKUP_GUARD_WORDS)
     );
   }
   if (key === 'making') {
+    const interestPick = findPickAnswer(answers, 'interest')?.picked;
     return (
-      findPickAnswer(answers, 'interest')?.picked === '动手做东西' ||
+      interestPick === '做具体的东西，总做得毛毛躁躁' ||
+      interestPick === '动手做东西' ||
       findPickAnswer(answers, 'capability')?.picked === '生活经验' ||
       anyFreeText(answers, MAKING_GUARD_CATEGORIES, MAKING_GUARD_WORDS)
     );

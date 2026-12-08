@@ -579,6 +579,19 @@ const DEEP_TEMPLATES: Record<DirectionKey, DeepTemplate[]> = {
   ],
 };
 
+const SURPRISE_INTEREST_SHORT: Record<string, string> = {
+  '写个东西、拍条东西，半天说不明白': '内容表达',
+  '跟人谈事、协调关系，越弄越僵': '人际协调',
+  '做具体的东西，总做得毛毛躁躁': '动手打磨',
+  '账算不清、计划排不明白、一团乱': '理清账目与计划',
+};
+
+function formatInterestForTemplate(raw?: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return fb('你顺手就能做好的事');
+  return SURPRISE_INTEREST_SHORT[trimmed] ?? brief(trimmed, 10);
+}
+
 function buildDeepIdeas(
   key: DirectionKey,
   answers: Answer[],
@@ -604,7 +617,7 @@ function buildDeepIdeas(
     cap: brief(cap?.raw, 10) || fb('你顺手的那件事'),
     res: brief(res?.raw, 10) || fb('手头已有的东西'),
     exp: brief(exp?.raw, 12) || fb('你做成过的事'),
-    interest: brief(interest?.raw, 10) || fb('你沉浸的小爱好'),
+    interest: formatInterestForTemplate(interest?.raw),
     time: brief(time?.raw, 12) || fb('可以安排的时间'),
     goal: brief(goal?.raw, 12) || fb('想先跑起来'),
     frust: brief(frust?.raw, 26) || fb('那件反复想起来的小事'),

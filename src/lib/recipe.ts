@@ -1,7 +1,7 @@
 /**
- * v2.1 3/7 天错位副业配方存储（ADR-003 D6 + PRD v1.2 V21-R6）：
+ * v2.1 3/7 天错位副业配方存储（ADR-003 D6 + PRD v1.2 V21-R6 & §8.4）：
  * - 独立 key `yanxin:recipe.v1`，不动 `yanxin:session`；
- * - 每阶段只生成一次并存档；
+ * - 严格按 §8.4 四段骨架存储；
  * - 满 7 天后，每再满 7 个有效日支持手动「用最近的记录再调一版」，且保留旧版在 history[] 可回看。
  */
 
@@ -11,10 +11,21 @@ export const RECIPE_VERSION = 1;
 export interface RecipePayload {
   stage: '3' | '7';
   title: string;
-  positioning: string;
-  whyFit: string;
-  firstWeekSteps: string[];
-  avoidList: string[];
+  misalignment: string;
+  formula: {
+    what: string;
+    who: string;
+    firstPay: string;
+  };
+  whyYou: {
+    want: string;
+    can: string;
+    should: string;
+  };
+  sevenDayVerify: {
+    steps: string[];
+    criterion: string;
+  };
 }
 
 export interface StoredRecipe {
@@ -64,7 +75,7 @@ export function loadRecipeStore(): RecipeStore {
 export function saveRecipe(recipe: StoredRecipe): RecipeStore {
   const prev = loadRecipeStore();
   const nextHistory = [...prev.history];
-  if (recipe.stage === '7' && prev.recipes['7']) {
+  if (recipe.stage === '7' && prev.recipes['7'] && prev.recipes['7'].source === 'model') {
     nextHistory.unshift(prev.recipes['7']);
   }
   const next: RecipeStore = {
@@ -101,23 +112,28 @@ export function daysUntilRetune(activeDaysCount: number, store: RecipeStore): nu
   return Math.max(0, 7 - diff);
 }
 
-/** 将配方转为可一键复制的纯文本（PRD V21-R6 AC7） */
+/** 将配方转为可一键复制的纯文本（严格对齐 PRD §8.4 四段骨架） */
 export function formatRecipePlainText(recipe: StoredRecipe): string {
   const { data } = recipe;
   const lines = [
     data.title,
     '',
-    `一、你的错位点`,
-    data.positioning,
+    '一、你的错位点',
+    data.misalignment,
     '',
-    `二、为什么是你`,
-    data.whyFit,
+    '二、配方：做什么 × 卖给谁 × 怎么收第一笔',
+    `- 做什么：${data.formula.what}`,
+    `- 卖给谁：${data.formula.who}`,
+    `- 怎么收第一笔：${data.formula.firstPay}`,
     '',
-    `三、7 天怎么验`,
-    ...data.firstWeekSteps.map((s, i) => `${i + 1}. ${s}`),
+    '三、为什么是你',
+    `- ${data.whyYou.want}`,
+    `- ${data.whyYou.can}`,
+    `- ${data.whyYou.should}`,
     '',
-    `四、先避开的坑`,
-    ...data.avoidList.map((a) => `- ${a}`),
+    '四、7 天怎么验',
+    ...data.sevenDayVerify.steps.map((s, i) => `${i + 1}. ${s}`),
+    `判断标准：${data.sevenDayVerify.criterion}`,
   ];
   return lines.join('\n');
 }

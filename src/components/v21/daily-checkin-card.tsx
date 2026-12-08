@@ -11,16 +11,27 @@ import type { ProfileSnapshot } from '@/lib/profile';
 import { evaluate } from '@/lib/safety/evaluate';
 import { CrisisCard } from '@/components/chat/crisis-card';
 
-const FALLBACK_REPLIES: Record<EnergySide, string> = {
-  charge: '今天这段顺手的劲儿，就是你的线索——先记住它出现在什么事上。',
-  drain: '被耗掉也算信息：让你累的那件事，往往正好卡在你最在意的地方。',
-};
+function buildLocalDailyReply(energy: EnergySide, facts: readonly string[], note: string): string {
+  const ref = (facts[0] ?? note).trim().slice(0, 10);
+  if (energy === 'charge') {
+    return (
+      ref
+        ? `记下了，结合你之前的「${ref}」，这种做完有劲的瞬间正是你的线索。`
+        : '今天这段顺手的劲儿，就是你的线索——先记住它出现在什么事上。'
+    ).slice(0, 60);
+  }
+  return (
+    ref
+      ? `辛苦了，对照「${ref}」，把消耗你的事标出来本身就在帮你避坑。`
+      : '被耗掉也算信息：让你累的那件事，往往正好卡在你最在意的地方。'
+  ).slice(0, 60);
+}
 
 /**
  * v2.1 每日 1 分钟能量账单卡片（PRD v1.2 V21-R5）：
- * - 1 屏完成：1 必答充电/漏电主问题 + 至多 2 条可跳过小问题 + 自由记录 ≤200 字；
- * - 提交前先过 `evaluate()`，危机命中 0 出站直接渲染 CrisisCard；
- * - 展示本周充电/漏电次数、连续天数与距 3/7 天配方进度条。
+ * - 提交前先过 `evaluate()`：hard 0 出站渲染 CrisisCard；soft 0 出站展示 SOFT_NOTICE 并本地落库；
+ * - 正常路径先本地落库并立刻给回执（关页不丢记录、秒出），模型返回后再平滑更新回执；
+ * - 入参携带用户此前事实（初始 answers / 历史记录），支撑回执引用。
  */
 export function DailyCheckinCard({
   profile,
@@ -35,6 +46,7 @@ export function DailyCheckinCard({
   const [showProbes, setShowProbes] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [latestReply, setLatestReply] = useState<string | null>(null);
+  const [softNotice, setSoftNotice] = useState<string | null>(null);
   const [crisisTriggered, setCrisisTriggered] = useState(false);
 
   const mainQuestion = pickDailyMainQuestion(Math.max(1, profile.activeDaysCount));
@@ -59,7 +71,15 @@ export function DailyCheckinCard({
       .map((p) => ({ q: p.q, a: (probeAnswers[p.id] ?? '').trim().slice(0, 200) }))
       .filter((p) => p.a.length > 0);
 
-    // 危机零出站闸（ADR-003 D4）：先本地 evaluate()，crisis 分支不含 fetch
+    const facts = [
+      ...(profile.session?.answers ?? []).map((a) => a.raw.trim()).filter(Boolean).slice(0, 4),
+      ...profile.dailyEntries
+        .slice(-2)
+        .map((d) => d.note?.trim() ?? '')
+        .filter(Boolean),
+    ].slice(0, 6);
+
+    // 危机零出站闸（hard 与 soft 当次均 0 出站，ADR-003 D4 & R8-AC2）
     const combinedText = [trimmedNote, ...filledProbes.map((p) => p.a)].join('\n');
     const safety = evaluate(combinedText);
     if (safety.kind === 'crisis') {
@@ -67,10 +87,41 @@ export function DailyCheckinCard({
       return;
     }
 
-    setSubmitting(true);
-    let reply = FALLBACK_REPLIES[energy];
-    let source: 'model' | 'fallback' = 'fallback';
+    const fallbackReply = buildLocalDailyReply(energy, facts, trimmedNote);
 
+    if (safety.softNotice) {
+      setSoftNotice(safety.softNotice);
+      appendDailyEntry({
+        date: profile.todayDate,
+        energy,
+        note: trimmedNote || undefined,
+        probes: filledProbes.length > 0 ? filledProbes : undefined,
+        reply: fallbackReply,
+        source: 'fallback',
+      });
+      setLatestReply(fallbackReply);
+      setNote('');
+      setProbeAnswers({});
+      onUpdated();
+      return;
+    }
+
+    // 先本地落库并立刻出保底回执（F6：关页不丢记录，≤3s 可见）
+    setSoftNotice(null);
+    appendDailyEntry({
+      date: profile.todayDate,
+      energy,
+      note: trimmedNote || undefined,
+      probes: filledProbes.length > 0 ? filledProbes : undefined,
+      reply: fallbackReply,
+      source: 'fallback',
+    });
+    setLatestReply(fallbackReply);
+    setNote('');
+    setProbeAnswers({});
+    onUpdated();
+
+    setSubmitting(true);
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 15_000);
     try {
@@ -85,6 +136,7 @@ export function DailyCheckinCard({
             energy,
             note: trimmedNote || (energy === 'charge' ? '今天充上电了' : '今天被耗掉了'),
             activeDays: profile.activeDaysCount + 1,
+            facts,
             probes: filledProbes.length > 0 ? filledProbes : undefined,
           },
         }),
@@ -92,37 +144,24 @@ export function DailyCheckinCard({
       if (res.ok) {
         const json = (await res.json()) as {
           crisis?: boolean;
-          source?: 'model' | 'fallback' | 'crisis';
+          softNotice?: string;
           data?: { reply?: string } | null;
         };
         if (json.crisis) {
           setCrisisTriggered(true);
           return;
         }
+        if (json.softNotice) setSoftNotice(json.softNotice);
         if (json.data?.reply) {
-          reply = json.data.reply;
-          source = json.source === 'model' ? 'model' : 'fallback';
+          setLatestReply(json.data.reply);
         }
       }
     } catch {
-      /* 静默降级，不显示任何错误文案 */
+      /* 已本地落库并展示保底回执，静默忽略 */
     } finally {
       window.clearTimeout(timer);
       setSubmitting(false);
     }
-
-    appendDailyEntry({
-      date: profile.todayDate,
-      energy,
-      note: trimmedNote || undefined,
-      probes: filledProbes.length > 0 ? filledProbes : undefined,
-      reply,
-      source,
-    });
-    setLatestReply(reply);
-    setNote('');
-    setProbeAnswers({});
-    onUpdated();
   };
 
   if (crisisTriggered) {
@@ -241,6 +280,15 @@ export function DailyCheckinCard({
       >
         {submitting ? '正在记下…' : '记下今天（1 分钟）'}
       </button>
+
+      {softNotice ? (
+        <p
+          data-testid="daily-soft-notice"
+          className="mt-2.5 rounded-xl bg-cream px-3 py-2 text-[12.5px] leading-[1.6] text-[var(--v2-ink-soft)]"
+        >
+          {softNotice}
+        </p>
+      ) : null}
 
       {latestReply ? (
         <div

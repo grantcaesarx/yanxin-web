@@ -16,12 +16,10 @@ const requestEnvelopeSchema = z.discriminatedUnion('task', [
 ]);
 
 /**
- * 统一服务端生成入口（ADR-003 D2/D3/D4 + patch v1.1 §2/§5）：
- * - POST { task: 'day1' | 'daily' | 'recipe', payload }
- * - 400 仅用于请求体本身非法；
- * - 危机命中：0 出站，单独记 `outcome: 'crisis'`，返回 `crisis: true` + `card`；
- * - 无 Key / 超时 / 429 / 5xx / 校验失败：静默降级返回 200 `{ source: 'fallback', promptVersion, data }`；
- * - 出站 PII 脱敏统一在 `gateway.ts` 单点执行，避免双重脱敏。
+ * 统一服务端生成入口（ADR-003 D2/D3/D4 + patch v1.1 + R8-AC2）：
+ * - hard 危机命中：0 出站，记 `outcome: 'crisis'`，返回 `crisis: true` + `card`；
+ * - soft 危机命中：0 出站，记 `outcome: 'soft'`，返回 `softNotice` + 本地保底内容；
+ * - 无 Key / 超时 / 429 / 5xx / 校验失败：静默降级返回 `200 { source: 'fallback', promptVersion, data }`。
  */
 export async function POST(request: Request) {
   let rawBody: unknown;
@@ -37,16 +35,16 @@ export async function POST(request: Request) {
   }
 
   const { task, payload } = parsed.data;
+  const promptVersion =
+    task === 'day1'
+      ? day1Prompt.PROMPT_VERSION
+      : task === 'daily'
+        ? dailyPrompt.PROMPT_VERSION
+        : recipePrompt.PROMPT_VERSION;
 
-  // 危机零出站闸：任意字段命中 hard，不发起任何出站请求，单独计 outcome='crisis'
+  // 危机零出站闸（hard 与 soft 当次均 0 出站，R8-AC1/AC2）
   const safetyCheck = evaluateTexts(extractStrings(payload));
   if (safetyCheck.kind === 'crisis') {
-    const promptVersion =
-      task === 'day1'
-        ? day1Prompt.PROMPT_VERSION
-        : task === 'daily'
-          ? dailyPrompt.PROMPT_VERSION
-          : recipePrompt.PROMPT_VERSION;
     console.info(
       JSON.stringify({
         task,
@@ -72,6 +70,37 @@ export async function POST(request: Request) {
     );
   }
 
+  if (safetyCheck.softNotice) {
+    console.info(
+      JSON.stringify({
+        task,
+        model: 'none',
+        promptVersion,
+        ms: 0,
+        inTok: 0,
+        outTok: 0,
+        outcome: 'soft',
+        fallback: true,
+      }),
+    );
+    const localData =
+      task === 'day1'
+        ? day1Prompt.fallback(payload)
+        : task === 'daily'
+          ? dailyPrompt.fallback(payload)
+          : recipePrompt.fallback(payload);
+    // soft 分支同样 0 出站（R8-AC2）
+    return NextResponse.json(
+      {
+        source: 'fallback' as const,
+        promptVersion,
+        softNotice: safetyCheck.softNotice,
+        data: localData,
+      },
+      { status: 200 },
+    );
+  }
+
   if (task === 'day1') {
     const { system, user } = day1Prompt.build(payload);
     const result = await generate({
@@ -83,10 +112,12 @@ export async function POST(request: Request) {
       maxTokens: day1Prompt.MAX_TOKENS,
       temperature: day1Prompt.TEMPERATURE,
     });
-    const data = result.source === 'model' ? result.data : day1Prompt.fallback(payload);
+    const validModel =
+      result.source === 'model' && day1Prompt.citesUserInPitfalls(result.data.pitfallsSaved, payload.answers);
+    const data = validModel ? result.data : day1Prompt.fallback(payload);
     return NextResponse.json(
       {
-        source: result.source,
+        source: validModel ? ('model' as const) : ('fallback' as const),
         promptVersion: day1Prompt.PROMPT_VERSION,
         data,
       },
