@@ -6,7 +6,7 @@
  */
 
 export const RECIPE_KEY = 'yanxin:recipe.v1';
-export const RECIPE_VERSION = 1;
+export const RECIPE_VERSION = 2;
 
 export interface RecipePayload {
   stage: '3' | '7';

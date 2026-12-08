@@ -97,7 +97,7 @@ const week = countWeeklyEnergy(entries, '2026-12-05');
 check(week.charge === 2 && week.drain === 1, `本周充/漏计数异常：${JSON.stringify(week)}`);
 
 const mockRecipeStore: RecipeStore = {
-  version: 1,
+  version: 2,
   recipes: {
     '7': {
       id: 'r7',
