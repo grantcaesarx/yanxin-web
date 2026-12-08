@@ -269,8 +269,8 @@ export function IdeaActionPanel({
           data-testid="bp-content"
           className="mt-3 flex flex-col gap-3 rounded-[14px] border border-line bg-card p-4 text-[13px] leading-[1.7] text-ink"
         >
-          <p className="text-[12px] font-semibold text-[var(--v2-ink-soft)]">
-            商业计划书 · {idea.title}
+          <p className="text-[12px] font-semibold text-[var(--v2-ink-soft)]" data-testid="bp-title">
+            {bpDoc.displayTitle}
           </p>
           {bpDoc.sections.map((sec, idx) => (
             <section key={sec.key} className="border-t border-border/50 pt-2.5 first:border-t-0 first:pt-0">

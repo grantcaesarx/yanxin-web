@@ -129,6 +129,12 @@ for (const dir of DIRECTION_ORDER) {
     incomeTier: '10k_30k',
   });
   assertBpComplete(doc);
+  check(
+    doc.displayTitle.startsWith('商业计划书 · ') &&
+      doc.displayTitle.endsWith('…') &&
+      doc.displayTitle.slice('商业计划书 · '.length).length <= 24,
+    `超长 idea 标题未截断到 ≤24 字并补「…」：${doc.displayTitle}`,
+  );
   const fdLong = renderFutureDayFallback({
     direction: dir,
     ideaTitle: longQuotedIdea.title,
@@ -136,7 +142,30 @@ for (const dir of DIRECTION_ORDER) {
   });
   check(validateFutureDayOutput(fdLong), `超长含引号输入下未来某一天 ${dir} 校验失败`);
 }
-console.log(`  ✓ BP 36 段（≥150 字 + 双引用 + 引号配平）与 6×4 判断表全部 PASS`);
+// 3c. 空 idea 回落「商业计划书」+ 标题超长断言必报错
+const emptyIdeaDoc = renderBp(BP_TEMPLATES, {
+  direction: 'content',
+  ideaKey: 'content:empty',
+  idea: { ...sampleIdea, title: '   ' },
+  section: sampleDir,
+  incomeTier: 'few_k',
+});
+assertBpComplete(emptyIdeaDoc);
+check(
+  emptyIdeaDoc.displayTitle === '商业计划书',
+  `空 idea 未回落「商业计划书」：${emptyIdeaDoc.displayTitle}`,
+);
+let overLenThrew = false;
+try {
+  assertBpComplete({
+    ...emptyIdeaDoc,
+    displayTitle: `商业计划书 · ${'超长标题测试'.repeat(6)}`,
+  });
+} catch {
+  overLenThrew = true;
+}
+check(overLenThrew, 'assertBpComplete() 未拦截超过 24 字的 BP 标题');
+console.log(`  ✓ BP 36 段（≥150 字 + 双引用 + 引号配平 + 标题截断/空回落断言）与 6×4 判断表全部 PASS`);
 
 // 4. 未来某一天 6 方向保底 + scrub 6 类脱敏
 for (const dir of DIRECTION_ORDER) {

@@ -67,7 +67,22 @@ export interface BpDocumentSection {
 export interface BpDocument {
   source: 'template';
   ideaKey: string;
+  /** 渲染层安全截断后的标题行（≤24 字 idea 部分；空 idea 回落「商业计划书」） */
+  displayTitle: string;
   sections: BpDocumentSection[];
+}
+
+export const BP_TITLE_PREFIX = '商业计划书 · ';
+export const BP_TITLE_FALLBACK = '商业计划书';
+export const BP_IDEA_TITLE_MAX = 24;
+
+/**
+ * 渲染层 BP 标题行格式化（ADR-003 D9）：
+ * 不改动存储中的原始 idea 文案；超 24 字按词/句边界安全截断并补「…」，空 idea 回落「商业计划书」。
+ */
+export function formatBpTitle(ideaTitle?: string): string {
+  const trimmed = safeTrim(ideaTitle, BP_IDEA_TITLE_MAX);
+  return trimmed ? `${BP_TITLE_PREFIX}${trimmed}` : BP_TITLE_FALLBACK;
 }
 
 function stripFallback(text: string): string {
@@ -135,16 +150,45 @@ export function renderBp(table: BpTemplateTable, input: BpInput): BpDocument {
   return {
     source: 'template',
     ideaKey: input.ideaKey,
+    displayTitle: formatBpTitle(input.idea.title),
     sections,
   };
 }
 
-/** 脚本验收断言：6 段齐、每段 ≥150 字、每段同时引用用户事实与 idea 要素、无未替换槽位 */
+/**
+ * 脚本验收与运行时断言（ADR-003 D9）：
+ * 1. 6 段齐、无空段、每段 ≥150 字；
+ * 2. 每段同时引用用户事实与 idea 要素、引号配平；
+ * 3. 无未替换 `{slot}` 或 `${` 残留；
+ * 4. 渲染标题行合法（空 idea 回落「商业计划书」，非空时 idea 部分 ≤24 字且引号配平）。
+ */
 export function assertBpComplete(doc: BpDocument): void {
+  if (!doc.displayTitle || !doc.displayTitle.trim()) {
+    throw new Error('BP 标题行为空');
+  }
+  if (doc.displayTitle !== BP_TITLE_FALLBACK) {
+    if (!doc.displayTitle.startsWith(BP_TITLE_PREFIX)) {
+      throw new Error(`BP 标题行格式异常：${doc.displayTitle}`);
+    }
+    const ideaPart = doc.displayTitle.slice(BP_TITLE_PREFIX.length);
+    if (!ideaPart || ideaPart.length > BP_IDEA_TITLE_MAX) {
+      throw new Error(`BP 标题行 idea 长度超限（${ideaPart.length} > ${BP_IDEA_TITLE_MAX}）`);
+    }
+    if (!hasBalancedQuotes(doc.displayTitle)) {
+      throw new Error('BP 标题行存在未闭合引号或括号');
+    }
+  }
+  if (doc.displayTitle.includes('${') || findUnresolvedSlots(doc.displayTitle).length > 0) {
+    throw new Error(`BP 标题行存在未替换变量：${doc.displayTitle}`);
+  }
+
   if (doc.sections.length !== 6) {
     throw new Error(`BP 段数不为 6（实际 ${doc.sections.length}）`);
   }
   for (const s of doc.sections) {
+    if (!s.text.trim()) {
+      throw new Error(`BP 段 ${s.key} 为空`);
+    }
     if (s.text.length < 150) {
       throw new Error(`BP 段 ${s.key} 长度不足 150 字（实际 ${s.text.length}）`);
     }
@@ -157,9 +201,30 @@ export function assertBpComplete(doc: BpDocument): void {
     if (!hasBalancedQuotes(s.text)) {
       throw new Error(`BP 段 ${s.key} 存在未闭合引号或括号`);
     }
+    if (s.text.includes('${')) {
+      throw new Error(`BP 段 ${s.key} 存在未替换 \${ 模板残留`);
+    }
     const unresolved = findUnresolvedSlots(s.text);
     if (unresolved.length > 0) {
       throw new Error(`BP 段 ${s.key} 存在未替换槽位：${unresolved.join(', ')}`);
     }
+  }
+}
+
+/**
+ * 分环境校验封装（ADR-003 D9）：
+ * - 开发/测试环境：直接 throw，让问题在 CI 与本地暴露；
+ * - 生产环境：记录 `outcome=bp_incomplete` 结构化日志并回落保底文档，避免白屏。
+ */
+export function ensureBpComplete(doc: BpDocument, fallback: () => BpDocument): BpDocument {
+  try {
+    assertBpComplete(doc);
+    return doc;
+  } catch (err) {
+    if (process.env.NODE_ENV === 'production') {
+      console.warn(JSON.stringify({ outcome: 'bp_incomplete', ideaKey: doc.ideaKey }));
+      return fallback();
+    }
+    throw err;
   }
 }
