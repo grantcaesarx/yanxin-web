@@ -235,9 +235,11 @@ export function saveSession(data: Partial<Omit<SessionData, 'version' | 'updated
   writeRaw(SESSION_KEY, JSON.stringify(next));
 }
 
-/** 清空整份会话 */
+/** 清空整份会话（含 v2.1 独立 daily / recipe 存储 key，不留残留） */
 export function clearSession(): void {
   removeRaw(SESSION_KEY);
   removeRaw(LEGACY_ANSWERS_KEY);
   removeRaw(LEGACY_INSIGHT_KEY);
+  removeRaw('yanxin:daily.v1');
+  removeRaw('yanxin:recipe.v1');
 }

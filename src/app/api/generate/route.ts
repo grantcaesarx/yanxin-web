@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generate } from '@/lib/llm/gateway';
-import { scrubOutboundValue } from '@/lib/llm/pii';
 import * as day1Prompt from '@/lib/llm/prompts/day1';
 import * as dailyPrompt from '@/lib/llm/prompts/daily';
 import * as recipePrompt from '@/lib/llm/prompts/recipe';
@@ -17,11 +16,12 @@ const requestEnvelopeSchema = z.discriminatedUnion('task', [
 ]);
 
 /**
- * 统一服务端生成入口（ADR-003 D2/D3/D4）：
+ * 统一服务端生成入口（ADR-003 D2/D3/D4 + patch v1.1 §2/§5）：
  * - POST { task: 'day1' | 'daily' | 'recipe', payload }
  * - 400 仅用于请求体本身非法；
- * - 危机命中：0 出站，直接返回 crisis 卡；
- * - 无 Key / 超时 / 429 / 5xx / 校验失败：静默降级返回 200 { source: 'fallback', promptVersion, data }。
+ * - 危机命中：0 出站，单独记 `outcome: 'crisis'`，返回 `crisis: true` + `card`；
+ * - 无 Key / 超时 / 429 / 5xx / 校验失败：静默降级返回 200 `{ source: 'fallback', promptVersion, data }`；
+ * - 出站 PII 脱敏统一在 `gateway.ts` 单点执行，避免双重脱敏。
  */
 export async function POST(request: Request) {
   let rawBody: unknown;
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   const { task, payload } = parsed.data;
 
-  // 危机零出站闸：任意字段命中 hard，不发起任何出站请求，直接返回危机转介卡
+  // 危机零出站闸：任意字段命中 hard，不发起任何出站请求，单独计 outcome='crisis'
   const safetyCheck = evaluateTexts(extractStrings(payload));
   if (safetyCheck.kind === 'crisis') {
     const promptVersion =
@@ -47,10 +47,22 @@ export async function POST(request: Request) {
         : task === 'daily'
           ? dailyPrompt.PROMPT_VERSION
           : recipePrompt.PROMPT_VERSION;
+    console.info(
+      JSON.stringify({
+        task,
+        model: 'none',
+        promptVersion,
+        ms: 0,
+        inTok: 0,
+        outTok: 0,
+        outcome: 'crisis',
+        fallback: false,
+      }),
+    );
     // crisis 分支不含 fetch（ADR-003 D4 红线）
     return NextResponse.json(
       {
-        source: 'fallback' as const,
+        source: 'crisis' as const,
         promptVersion,
         crisis: true,
         card: safetyCheck.card,
@@ -61,15 +73,15 @@ export async function POST(request: Request) {
   }
 
   if (task === 'day1') {
-    const safePayload = scrubOutboundValue(payload);
-    const { system, user } = day1Prompt.build(safePayload);
+    const { system, user } = day1Prompt.build(payload);
     const result = await generate({
       task: 'day1',
       promptVersion: day1Prompt.PROMPT_VERSION,
       system,
       user,
       schema: day1Prompt.outputSchema,
-      maxTokens: 1600,
+      maxTokens: day1Prompt.MAX_TOKENS,
+      temperature: day1Prompt.TEMPERATURE,
     });
     const data = result.source === 'model' ? result.data : day1Prompt.fallback(payload);
     return NextResponse.json(
@@ -83,15 +95,15 @@ export async function POST(request: Request) {
   }
 
   if (task === 'daily') {
-    const safePayload = scrubOutboundValue(payload);
-    const { system, user } = dailyPrompt.build(safePayload);
+    const { system, user } = dailyPrompt.build(payload);
     const result = await generate({
       task: 'daily',
       promptVersion: dailyPrompt.PROMPT_VERSION,
       system,
       user,
       schema: dailyPrompt.outputSchema,
-      maxTokens: 400,
+      maxTokens: dailyPrompt.MAX_TOKENS,
+      temperature: dailyPrompt.TEMPERATURE,
     });
     const data = result.source === 'model' ? result.data : dailyPrompt.fallback(payload);
     return NextResponse.json(
@@ -104,15 +116,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const safePayload = scrubOutboundValue(payload);
-  const { system, user } = recipePrompt.build(safePayload);
+  const { system, user } = recipePrompt.build(payload);
   const result = await generate({
     task: 'recipe',
     promptVersion: recipePrompt.PROMPT_VERSION,
     system,
     user,
     schema: recipePrompt.outputSchema,
-    maxTokens: 1800,
+    maxTokens: recipePrompt.MAX_TOKENS,
+    temperature: recipePrompt.TEMPERATURE,
   });
   const data = result.source === 'model' ? result.data : recipePrompt.fallback(payload);
   return NextResponse.json(

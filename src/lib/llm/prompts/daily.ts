@@ -1,19 +1,25 @@
 import { z } from 'zod';
 
-export const PROMPT_VERSION = 'daily@2026-12-08.1';
+export const PROMPT_VERSION = 'daily@2026-12-08.2';
+export const TEMPERATURE = 0.5;
+export const MAX_TOKENS = 200;
 
 export const inputSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   energy: z.enum(['charge', 'drain']).nullable().optional(),
   note: z.string().min(1).max(300),
   activeDays: z.number().int().min(1).max(3650).optional(),
+  probes: z
+    .array(z.object({ q: z.string().max(120), a: z.string().max(200) }))
+    .max(2)
+    .optional(),
 });
 
 export type DailyInput = z.infer<typeof inputSchema>;
 
 export const outputSchema = z.object({
-  reply: z.string().min(4).max(240),
-  nextPrompt: z.string().min(4).max(120),
+  reply: z.string().min(4).max(100),
+  nextPrompt: z.string().min(4).max(40),
 });
 
 export type DailyOutput = z.infer<typeof outputSchema>;

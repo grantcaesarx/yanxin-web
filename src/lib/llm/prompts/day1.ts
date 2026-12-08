@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { createInsightFromAnswers } from '@/lib/insight';
 import type { Answer, IncomeTier } from '@/lib/types';
 
-export const PROMPT_VERSION = 'day1@2026-12-08.1';
+export const PROMPT_VERSION = 'day1@2026-12-08.2';
+export const TEMPERATURE = 0.6;
+export const MAX_TOKENS = 1200;
 
 const answerSchema = z.object({
   category: z.enum([
@@ -29,11 +31,11 @@ export const inputSchema = z.object({
 export type Day1Input = z.infer<typeof inputSchema>;
 
 export const outputSchema = z.object({
-  headline: z.string().min(4).max(120),
-  summary: z.string().min(10).max(500),
-  copyableArtifact: z.string().min(10).max(1200),
-  pitfallsSaved: z.array(z.string().min(4).max(160)).min(1).max(5),
-  followUpQuestion: z.string().min(4).max(160),
+  headline: z.string().min(4).max(60),
+  summary: z.string().min(10).max(260),
+  copyableArtifact: z.string().min(10).max(600),
+  pitfallsSaved: z.array(z.string().min(4).max(88)).min(1).max(3),
+  followUpQuestion: z.string().min(4).max(60),
 });
 
 export type Day1Output = z.infer<typeof outputSchema>;

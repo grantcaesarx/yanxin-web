@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { GET as healthGet } from '../src/app/api/health/route';
 import { POST as generatePost } from '../src/app/api/generate/route';
+import { resolveLlmEnvFrom } from '../src/lib/llm/env';
 import { generate } from '../src/lib/llm/gateway';
 import { repairJson } from '../src/lib/llm/repair';
 import * as day1Prompt from '../src/lib/llm/prompts/day1';
@@ -41,11 +42,45 @@ const FAKE_CONFIG = Object.freeze({
 const simpleSchema = z.object({ reply: z.string().min(1) });
 
 async function main() {
-  // 1. /api/health
+  // 1. /api/health + env 优先级与冲突检测
   const healthRes = await healthGet();
-  const healthJson = (await healthRes.json()) as { llm: string };
-  check(healthRes.status === 200 && healthJson.llm === 'fallback_only', `health 异常: ${JSON.stringify(healthJson)}`);
-  console.log('  ✓ /api/health 无 Key 返回 fallback_only');
+  const healthJson = (await healthRes.json()) as {
+    llm: string;
+    missing?: string[];
+    resolvedFrom?: Record<string, string | null>;
+    conflict?: boolean;
+  };
+  check(
+    healthRes.status === 200 &&
+      healthJson.llm === 'fallback_only' &&
+      Array.isArray(healthJson.missing) &&
+      healthJson.missing.length === 3 &&
+      typeof healthJson.conflict === 'boolean',
+    `health 异常: ${JSON.stringify(healthJson)}`,
+  );
+  const envPriority = resolveLlmEnvFrom({
+    LLM_BASE_URL: 'https://api.deepseek.com/v1/',
+    DEEPSEEK_API_KEY: 'sk-ds',
+    YANXIN_LLM_API_KEY: 'sk-old',
+    LLM_MODEL: 'deepseek-chat',
+  });
+  check(
+    envPriority.config.apiKey === 'sk-ds' &&
+      envPriority.diagnostics.resolvedFrom.apiKey === 'DEEPSEEK_API_KEY' &&
+      envPriority.diagnostics.conflict === true &&
+      envPriority.config.baseUrl === 'https://api.deepseek.com/v1',
+    `env 优先级/冲突检测异常: ${JSON.stringify(envPriority.diagnostics)}`,
+  );
+  check(
+    day1Prompt.MAX_TOKENS === 1200 &&
+      day1Prompt.TEMPERATURE === 0.6 &&
+      dailyPrompt.MAX_TOKENS === 200 &&
+      dailyPrompt.TEMPERATURE === 0.5 &&
+      recipePrompt.MAX_TOKENS === 1600 &&
+      recipePrompt.TEMPERATURE === 0.4,
+    '三任务 maxTokens / temperature 未按 patch v1.1 收紧',
+  );
+  console.log('  ✓ /api/health 三项可观测字段 + env 优先级/冲突检测 + 参数上限 PASS');
 
   // 2. /api/generate 非法请求返回 400
   const badRes = await generatePost(

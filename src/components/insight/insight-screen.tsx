@@ -18,7 +18,12 @@ import {
 import { Shell } from '@/components/shell';
 import { Brand } from '@/components/brand';
 import { DeepSheet } from '@/components/insight/deep-sheet';
+import { Day1UpgradeCard } from '@/components/v21/day1-upgrade-card';
+import { ExpectationCard } from '@/components/v21/expectation-card';
+import { DailyCheckinCard } from '@/components/v21/daily-checkin-card';
+import { RecipeCard } from '@/components/v21/recipe-card';
 import { loadSession, saveSession, clearSession } from '@/lib/session';
+import { loadProfile, type ProfileSnapshot } from '@/lib/profile';
 import { createInsightFromAnswers } from '@/lib/insight';
 import { trackInsightView } from '@/lib/events/funnel';
 import { DEFAULT_INCOME_TIER, INCOME_TIER_OPTIONS } from '@/lib/v2/income-tier';
@@ -43,6 +48,11 @@ export function InsightScreen() {
   const [loaded, setLoaded] = useState(false);
   const [activeDir, setActiveDir] = useState<Direction | null>(null);
   const [copied, setCopied] = useState(false);
+  const [profile, setProfile] = useState<ProfileSnapshot | null>(null);
+
+  const refreshProfile = () => {
+    setProfile(loadProfile());
+  };
 
   useEffect(() => {
     const session = loadSession();
@@ -53,6 +63,7 @@ export function InsightScreen() {
     setIncomeTier(session?.incomeTier ?? card?.incomeTier ?? DEFAULT_INCOME_TIER);
     setDriveLevel(session?.driveLevel ?? null);
     setEnt(session?.ent ?? { bp: false, futureDay: false });
+    setProfile(loadProfile());
     setLoaded(true);
     // 契约 §3 第 6 行：只有真拿到卡才发；无卡的兜底分支不发
     if (session?.insight) trackInsightView(session.answers.length);
@@ -342,6 +353,28 @@ export function InsightScreen() {
             </div>
           </div>
         </article>
+
+        {/* v2.1 第 1 天升级 + 预期管理卡 + 每日 1 分钟能量账单 + 3/7 天错位副业配方 */}
+        <div className="mt-6 space-y-4">
+          <Day1UpgradeCard answers={answers} incomeTier={incomeTier} insight={insight} />
+          <ExpectationCard
+            onStartDaily={() => {
+              document.getElementById('daily-checkin')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
+          {profile ? (
+            <>
+              <DailyCheckinCard profile={profile} onUpdated={refreshProfile} />
+              <RecipeCard
+                profile={profile}
+                onUpdated={refreshProfile}
+                onJumpToAction={() => {
+                  if (insight.directions[0]) setActiveDir(insight.directions[0]);
+                }}
+              />
+            </>
+          ) : null}
+        </div>
 
         {/* 底部操作 */}
         <footer className="mt-7 flex items-center justify-center gap-3">

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-export const PROMPT_VERSION = 'recipe@2026-12-08.1';
+export const PROMPT_VERSION = 'recipe@2026-12-08.2';
+export const TEMPERATURE = 0.4;
+export const MAX_TOKENS = 1600;
 
 const dailyEntrySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -20,10 +22,10 @@ export type RecipeInput = z.infer<typeof inputSchema>;
 export const outputSchema = z.object({
   stage: z.enum(['3', '7']),
   title: z.string().min(4).max(80),
-  positioning: z.string().min(10).max(300),
-  whyFit: z.string().min(10).max(300),
-  firstWeekSteps: z.array(z.string().min(4).max(160)).min(2).max(5),
-  avoidList: z.array(z.string().min(4).max(160)).min(1).max(4),
+  positioning: z.string().min(10).max(260),
+  whyFit: z.string().min(10).max(260),
+  firstWeekSteps: z.array(z.string().min(4).max(120)).min(2).max(4),
+  avoidList: z.array(z.string().min(4).max(120)).min(1).max(3),
 });
 
 export type RecipeOutput = z.infer<typeof outputSchema>;
